@@ -1,0 +1,891 @@
+package agent
+
+// ============================================================================
+// jardinier.go — Le Jardinier
+//
+// Deux canaux d'enrichissement :
+//   Interne  (notes)   — tags + résumé des notes de la bibliothèque
+//   Externe  (code)    — tags + résumé des fichiers scannés (code, docs)
+//
+// Principe : indexer là où la pensée entre, pas seulement là où la réponse vit.
+// Une note sans tags reste dans son vecteur étroit — le Jardinier l'ouvre.
+//
+// Intégration :
+//   1. Server crée un Jardinier au démarrage
+//   2. createNote() envoie un EnrichJob dans le canal (non bloquant)
+//   3. FileScanner appelle SubmitScan() pour chaque fichier indexé
+//   4. Le Jardinier tourne en goroutine et traite les jobs en arrière-plan
+// ============================================================================
+
+import (
+	"fmt"
+	"log"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/nicol/parnasse-backend/internal/agent/tools"
+	"github.com/nicol/parnasse-backend/internal/models"
+	"github.com/nicol/parnasse-backend/internal/rag"
+	"github.com/nicol/parnasse-backend/internal/storage"
+)
+
+const (
+	minTags         = 3    // en dessous de ce seuil, le Jardinier enrichit
+	jardinierCap    = 64   // taille du canal (notes en attente max)
+	maxSectionChars = 1500 // caractères max par section avant découpage
+)
+
+// EnrichJob décrit une note à enrichir.
+type EnrichJob struct {
+	LibraryID string
+	EtagereID string
+	BlocID    string
+	NoteID    string
+	Title     string
+	Content   string
+	Tags      []string // tags actuels (peut être vide)
+}
+
+// hierarchyJob déclenche l'enrichissement d'un bloc ou d'une étagère.
+// Le niveau est "bloc" ou "etagere".
+type hierarchyJob struct {
+	Level     string // "bloc" | "etagere"
+	LibraryID string
+	EtagereID string
+	BlocID    string // vide si Level == "etagere"
+}
+
+// ScanJob décrit un fichier scanné (code, doc, vstar) à enrichir.
+type ScanJob struct {
+	NoteID    string
+	Title     string
+	Content   string
+	Tags      []string
+	LibraryID string
+	EtagereID string
+	BlocID    string
+	FilePath  string // chemin absolu, utilisé comme contexte
+}
+
+// Jardinier enrichit les notes pauvres en tags après insertion,
+// puis propage l'enrichissement vers les niveaux supérieurs (bloc → étagère).
+// Deux canaux : notes (interne) + fichiers scannés (externe).
+type Jardinier struct {
+	jobs           chan EnrichJob
+	hierarchyJobs  chan hierarchyJob
+	scanJobs       chan ScanJob
+	storage        *storage.FileStorage
+	indexer        *rag.Indexer
+	provider       LLMProvider
+	settings       func() models.AgentSettings
+
+	// Contrôle d'activation
+	enabled      bool
+	enabledMu    sync.RWMutex
+
+	// IDs réels (UUIDs) de la Serre — résolus au démarrage
+	serreLibraryID   string
+	serreEtagereID   string
+	serreIdeesBlocID string
+}
+
+// NewJardinier crée un Jardinier. Appeler Start() pour lancer la goroutine.
+func NewJardinier(
+	s *storage.FileStorage,
+	idx *rag.Indexer,
+	p LLMProvider,
+	settingsFn func() models.AgentSettings,
+) *Jardinier {
+	return &Jardinier{
+		jobs:          make(chan EnrichJob, jardinierCap),
+		hierarchyJobs: make(chan hierarchyJob, jardinierCap),
+		scanJobs:      make(chan ScanJob, jardinierCap),
+		storage:       s,
+		indexer:       idx,
+		provider:      p,
+		settings:      settingsFn,
+	}
+}
+
+// Submit envoie une note dans la queue. Non bloquant — si le canal est plein,
+// on log et on passe (on ne pénalise pas le POST /notes).
+func (j *Jardinier) Submit(job EnrichJob) {
+	if len(job.Tags) >= minTags {
+		return // déjà assez de tags, rien à faire
+	}
+	// Note vide — inutile d'appeler le LLM pour tagger du vide.
+	// Le Jardinier sera retriggeré au prochain updateNote quand du contenu existe.
+	if strings.TrimSpace(job.Content) == "" {
+		log.Printf("[Jardinier] note %s vide — enrichissement différé", job.NoteID[:8])
+		return
+	}
+	select {
+	case j.jobs <- job:
+		log.Printf("[Jardinier] note %s (%q) en attente d'enrichissement", job.NoteID[:8], job.Title)
+	default:
+		log.Printf("[Jardinier] queue pleine — note %s ignorée", job.NoteID[:8])
+	}
+}
+
+// SetEnabled active ou désactive le Jardinier.
+// Quand désactivé, les nouveaux jobs sont ignorés (files non vidées).
+func (j *Jardinier) SetEnabled(enabled bool) {
+	j.enabledMu.Lock()
+	defer j.enabledMu.Unlock()
+	j.enabled = enabled
+	if enabled {
+		log.Println("[Jardinier] activé")
+	} else {
+		log.Println("[Jardinier] désactivé — les nouveaux jobs sont ignorés")
+	}
+}
+
+// IsEnabled retourne l'état d'activation.
+func (j *Jardinier) IsEnabled() bool {
+	j.enabledMu.RLock()
+	defer j.enabledMu.RUnlock()
+	return j.enabled
+}
+
+// SubmitScan envoie un fichier scanné dans la queue d'enrichissement.
+// Non bloquant — si le canal est plein, le fichier est indexé sans enrichissement LLM.
+// Les fichiers au contenu vide sont ignorés (comme Submit).
+// Vérifie aussi que le Jardinier est activé.
+func (j *Jardinier) SubmitScan(job ScanJob) {
+	if strings.TrimSpace(job.Content) == "" {
+		return // fichier vide — pas besoin d'enrichir
+	}
+	if !j.IsEnabled() {
+		return // Jardinier désactivé — pas d'enrichissement
+	}
+	select {
+	case j.scanJobs <- job:
+	default:
+		log.Printf("[Jardinier] scan queue pleine — fichier %s ignoré", job.Title)
+	}
+}
+
+// Start lance les goroutines de traitement en arrière-plan.
+func (j *Jardinier) Start() {
+	// Initialiser la Serre (bibliothèque du Jardinier)
+	if err := j.InitSerre(); err != nil {
+		log.Printf("[Jardinier] Serre non initialisée: %v", err)
+	} else {
+		log.Println("[Jardinier] Serre prête — les récoltes seront déposées dans /Idées oubliées")
+	}
+
+	go j.loop()          // enrichissement des notes
+	go j.hierarchyLoop() // enrichissement blocs + étagères (propagation vers le haut)
+	go j.scanLoop()      // enrichissement des fichiers scannés (externe)
+	log.Println("[Jardinier] démarré — enrichissement sémantique automatique actif")
+}
+
+// loop traite les jobs notes un à un.
+func (j *Jardinier) loop() {
+	for job := range j.jobs {
+		time.Sleep(500 * time.Millisecond)
+		j.enrich(job)
+	}
+}
+
+// submitHierarchy enfile un job hiérarchique. Non bloquant.
+func (j *Jardinier) submitHierarchy(job hierarchyJob) {
+	select {
+	case j.hierarchyJobs <- job:
+		log.Printf("[Jardinier] %s '%s/%s' en attente d'enrichissement",
+			job.Level, shorter(job.EtagereID), shorter(job.BlocID))
+	default:
+		log.Printf("[Jardinier] queue hiérarchie pleine — %s %s/%s ignoré",
+			job.Level, shorter(job.EtagereID), shorter(job.BlocID))
+	}
+}
+
+func shorter(s string) string {
+	if len(s) > 8 { return s[:8] }
+	return s
+}
+
+// hierarchyLoop traite les jobs blocs et étagères.
+func (j *Jardinier) hierarchyLoop() {
+	for job := range j.hierarchyJobs {
+		time.Sleep(1 * time.Second) // priorité aux notes — les blocs peuvent attendre
+		switch job.Level {
+		case "bloc":
+			j.enrichBloc(job)
+		case "etagere":
+			j.enrichEtagere(job)
+		}
+	}
+}
+
+// enrichBloc lit tous les condensed_desc des notes du bloc, appelle le LLM,
+// puis sauvegarde les tags et le résumé du bloc dans Bloc.Tags / Bloc.Summary.
+func (j *Jardinier) enrichBloc(job hierarchyJob) {
+	libID, etID, blID := job.LibraryID, job.EtagereID, job.BlocID
+
+	// 1. Charger le bloc pour récupérer les tags actuels et le titre
+	bloc, err := j.storage.LoadBlocMetadata(libID, etID, blID)
+	if err != nil {
+		log.Printf("[Jardinier] bloc %s introuvable: %v", shorter(blID), err)
+		return
+	}
+
+	// 2. Lire toutes les notes du bloc
+	notes, err := j.storage.ListNotes(libID, etID, blID)
+	if err != nil {
+		log.Printf("[Jardinier] list notes bloc %s: %v", shorter(blID), err)
+		return
+	}
+	if len(notes) == 0 {
+		return // bloc vide, rien à enrichir
+	}
+
+	// 3. Collecter les condensed_desc
+	var summaries []string
+	var titles []string
+	for _, n := range notes {
+		titles = append(titles, n.Title)
+		if cd, ok := n.Metadata["condensed_desc"].(string); ok && strings.TrimSpace(cd) != "" {
+			summaries = append(summaries, cd)
+		}
+	}
+	if len(summaries) == 0 {
+		log.Printf("[Jardinier] bloc %s — pas de condensed_desc, skip", shorter(blID))
+		return
+	}
+
+	// 4. Préparer et appeler le LLM
+	prompt := j.buildBlocPrompt(bloc.Title, titles, summaries)
+	settings := j.settings()
+	raw, err := j.provider.Generate(prompt, settings)
+	if err != nil {
+		log.Printf("[Jardinier] LLM error pour bloc %s: %v", shorter(blID), err)
+		return
+	}
+
+	// 5. Parser tags + summary
+	tags, summary := parseBlocTags(raw)
+	if len(tags) == 0 {
+		log.Printf("[Jardinier] aucun tag parsé pour bloc %s — réponse: %q", shorter(blID), raw[:min(80, len(raw))])
+		return
+	}
+
+	// 6. Fusionner avec tags existants (déduplication)
+	seen := make(map[string]bool)
+	var merged []string
+	for _, t := range bloc.Tags {
+		k := strings.ToLower(strings.TrimSpace(t))
+		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
+	}
+	for _, t := range tags {
+		k := strings.ToLower(strings.TrimSpace(t))
+		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
+	}
+
+	// 7. Sauvegarder
+	bloc.Tags = merged
+	bloc.Summary = summary
+	if err := j.storage.SaveBlocMetadata(libID, bloc); err != nil {
+		log.Printf("[Jardinier] save bloc %s: %v", shorter(blID), err)
+		return
+	}
+
+	log.Printf("[Jardinier] bloc %s enrichi: %d tags, résumé %d chars",
+		bloc.Title, len(merged), len(summary))
+
+	// 8. Déclencher l'enrichissement de l'étagère parente
+	j.submitHierarchy(hierarchyJob{
+		Level:     "etagere",
+		LibraryID: libID,
+		EtagereID: etID,
+	})
+}
+
+// enrichEtagere lit tous les Bloc.Summary de l'étagère, appelle le LLM,
+// puis sauvegarde dans Etagere.Tags / Etagere.Summary.
+func (j *Jardinier) enrichEtagere(job hierarchyJob) {
+	libID, etID := job.LibraryID, job.EtagereID
+
+	etagere, err := j.storage.LoadEtagereMetadata(libID, etID)
+	if err != nil {
+		log.Printf("[Jardinier] étagère %s introuvable: %v", shorter(etID), err)
+		return
+	}
+
+	blocs, err := j.storage.ListBlocs(libID, etID)
+	if err != nil {
+		log.Printf("[Jardinier] list blocs étagère %s: %v", shorter(etID), err)
+		return
+	}
+	if len(blocs) == 0 { return }
+
+	var summaries []string
+	var names []string
+	for _, b := range blocs {
+		names = append(names, b.Title)
+		if strings.TrimSpace(b.Summary) != "" {
+			summaries = append(summaries, fmt.Sprintf("%s: %s", b.Title, b.Summary))
+		}
+	}
+	if len(summaries) == 0 {
+		log.Printf("[Jardinier] étagère %s — pas de résumés de blocs, skip", shorter(etID))
+		return
+	}
+
+	prompt := j.buildEtagerePrompt(etagere.Title, names, summaries)
+	settings := j.settings()
+	raw, err := j.provider.Generate(prompt, settings)
+	if err != nil {
+		log.Printf("[Jardinier] LLM error pour étagère %s: %v", shorter(etID), err)
+		return
+	}
+
+	tags, summary := parseBlocTags(raw) // même parseur, même format
+	if len(tags) == 0 {
+		log.Printf("[Jardinier] aucun tag parsé pour étagère %s — réponse: %q", shorter(etID), raw[:min(80, len(raw))])
+		return
+	}
+
+	seen := make(map[string]bool)
+	var merged []string
+	for _, t := range etagere.Tags {
+		k := strings.ToLower(strings.TrimSpace(t))
+		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
+	}
+	for _, t := range tags {
+		k := strings.ToLower(strings.TrimSpace(t))
+		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
+	}
+
+	etagere.Tags = merged
+	etagere.Summary = summary
+	if err := j.storage.SaveEtagereMetadata(etagere); err != nil {
+		log.Printf("[Jardinier] save étagère %s: %v", shorter(etID), err)
+		return
+	}
+
+	log.Printf("[Jardinier] étagère %s enrichie: %d tags, résumé %d chars",
+		etagere.Title, len(merged), len(summary))
+}
+
+// buildBlocPrompt construit le prompt pour enrichir un bloc.
+func (j *Jardinier) buildBlocPrompt(title string, titles, summaries []string) string {
+	s := fmt.Sprintf("Bloc: %s\nNotes (%d):\n", title, len(titles))
+	for i, t := range titles {
+		s += fmt.Sprintf("  %d. %s\n", i+1, t)
+	}
+	s += fmt.Sprintf("\nRésumés des notes:\n")
+	for i, cd := range summaries {
+		if len(cd) > 200 { cd = cd[:200] + "…" }
+		s += fmt.Sprintf("  %d. %s\n", i+1, cd)
+	}
+	s += `
+À partir de ces résumés, génère:
+- 5-8 tags qui créent des connexions sémantiques transversales
+- Un résumé d'une phrase (max 300 caractères) du thème central du bloc
+
+Format:
+tags: tag1, tag2, tag3, tag4, tag5, tag6
+summary: Une phrase de résumé ici.
+`
+	return s
+}
+
+// buildEtagerePrompt construit le prompt pour enrichir une étagère.
+func (j *Jardinier) buildEtagerePrompt(title string, names, summaries []string) string {
+	s := fmt.Sprintf("Étagère: %s\nBlocs (%d):\n", title, len(names))
+	for i, sm := range summaries {
+		if len(sm) > 300 { sm = sm[:300] + "…" }
+		s += fmt.Sprintf("  %d. %s\n", i+1, sm)
+	}
+	s += `
+À partir de ces résumés de blocs, génère:
+- 5-8 tags qui connectent les thèmes entre blocs
+- Un résumé d'une phrase (max 300 caractères) du thème de l'étagère
+
+Format:
+tags: tag1, tag2, tag3, tag4, tag5, tag6
+summary: Une phrase de résumé ici.
+`
+	return s
+}
+
+// parseBlocTags extrait tags + summary d'une réponse LLM.
+// Format attendu:
+//   tags: mot1, mot2, mot3
+//   summary: Texte de résumé.
+func parseBlocTags(raw string) (tags []string, summary string) {
+	lines := strings.Split(raw, "\n")
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(strings.ToLower(line), "tags:") {
+			v := strings.TrimPrefix(line, "tags:")
+			v = strings.TrimPrefix(v, "Tags:")
+			parts := strings.Split(v, ",")
+			for _, p := range parts {
+				if t := strings.TrimSpace(p); t != "" && len(t) > 1 {
+					tags = append(tags, t)
+				}
+			}
+		} else if strings.HasPrefix(strings.ToLower(line), "summary:") {
+			summary = strings.TrimSpace(strings.TrimPrefix(line, "summary:"))
+			summary = strings.TrimPrefix(summary, "Summary:")
+		}
+	}
+	return
+}
+
+
+
+// ── Découpage des notes longues ──────────────────────────────────────────────
+
+// section représente un fragment de texte avec son titre contextuel.
+type section struct {
+	Title   string
+	Content string
+}
+
+// splitSections découpe un texte long en sections de max maxSectionChars.
+// Stratégie :
+//   1. Par titre markdown (## ou ###)
+//   2. Par paragraphe (double \n)
+//   3. Forcer la coupe au dernier espace.
+// Chaque section garde son contexte : son titre (si headers) ou "section N".
+func splitSections(content string) []section {
+	if len(content) <= maxSectionChars {
+		return []section{{Title: "", Content: content}}
+	}
+
+	// 1. Essayer les titres markdown
+	var sections []section
+	lines := strings.Split(content, "\n")
+	var current section
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "## ") || strings.HasPrefix(trimmed, "### ") {
+			if current.Content != "" {
+				sections = append(sections, current)
+			}
+			current = section{Title: trimmed, Content: ""}
+		} else {
+			if current.Content != "" {
+				current.Content += "\n"
+			}
+			current.Content += line
+		}
+	}
+	if current.Content != "" {
+		sections = append(sections, current)
+	}
+
+	// 2. Si pas de titres, découper par paragraphes
+	if len(sections) <= 1 {
+		sections = nil
+		paras := strings.Split(content, "\n\n")
+		var buf strings.Builder
+		secN := 0
+		for _, p := range paras {
+			if buf.Len()+len(p) > maxSectionChars && buf.Len() > 0 {
+				secN++
+				sections = append(sections, section{
+					Title:   fmt.Sprintf("section %d", secN),
+					Content: buf.String(),
+				})
+				buf.Reset()
+			}
+			if buf.Len() > 0 {
+				buf.WriteString("\n\n")
+			}
+			buf.WriteString(p)
+		}
+		if buf.Len() > 0 {
+			secN++
+			sections = append(sections, section{
+				Title:   fmt.Sprintf("section %d", secN),
+				Content: buf.String(),
+			})
+		}
+	}
+
+	// 3. Si encore trop long, forcer la coupe au dernier espace avant maxSectionChars
+	var final []section
+	for _, s := range sections {
+		if len(s.Content) <= maxSectionChars {
+			final = append(final, s)
+			continue
+		}
+		rest := s.Content
+		secN := 0
+		for len(rest) > maxSectionChars {
+			cut := maxSectionChars
+			for cut > maxSectionChars/2 && rest[cut] != ' ' {
+				cut--
+			}
+			secN++
+			t := s.Title
+			if t != "" {
+				t = fmt.Sprintf("%s (partie %d)", t, secN)
+			}
+			final = append(final, section{
+				Title:   t,
+				Content: rest[:cut],
+			})
+			rest = rest[cut:]
+		}
+		if len(rest) > 0 {
+			final = append(final, section{
+				Title:   s.Title,
+				Content: rest,
+			})
+		}
+	}
+
+	return final
+}
+
+// ── Enrichissement avec découpage et prompt unique ─────────────────────────
+
+// enrich demande au LLM des tags + résumé en un seul appel.
+// Si la note est longue (> maxSectionChars), elle est découpée par sections
+// et chaque section est traitée indépendamment.
+func (j *Jardinier) enrich(job EnrichJob) {
+	// ── 0. Recharger les tags actuels depuis le disque ────────────────────────
+	if notes, err := j.storage.ListNotes(job.LibraryID, job.EtagereID, job.BlocID); err == nil {
+		for _, n := range notes {
+			if n.ID == job.NoteID {
+				job.Tags = n.Tags
+				break
+			}
+		}
+	}
+	if len(job.Tags) >= minTags {
+		log.Printf("[Jardinier] note %s déjà enrichie (%d tags) — skip", job.NoteID[:8], len(job.Tags))
+		return
+	}
+
+	settings := j.settings()
+	sections := splitSections(job.Content)
+
+	var allTags []string
+	var allSummaries []string
+	seenTag := make(map[string]bool)
+
+	for idx, sec := range sections {
+		secTitle := sec.Title
+		sectionLabel := job.Title
+		if secTitle != "" {
+			sectionLabel = fmt.Sprintf("%s › %s", job.Title, secTitle)
+		}
+		if len(sections) > 1 {
+			log.Printf("[Jardinier] note %s — section %d/%d: %s",
+				job.NoteID[:8], idx+1, len(sections), secTitle)
+		}
+
+		// ── 1. Construire le prompt (tags + résumé en un appel) ─────────────
+		prompt := j.buildTagPrompt(sectionLabel, sec.Content, job.Tags)
+
+		// ── 2. Appeler le LLM ───────────────────────────────────────────────
+		raw, err := j.provider.Generate(prompt, settings)
+		if err != nil {
+			log.Printf("[Jardinier] LLM error section %d note %s: %v", idx, job.NoteID[:8], err)
+			continue
+		}
+
+		// ── 3. Parser tags + résumé ─────────────────────────────────────────
+		tags, summary := parseJardinierResponse(raw)
+		if len(tags) == 0 {
+			log.Printf("[Jardinier] aucun tag parsé section %d note %s — réponse: %q",
+				idx, job.NoteID[:8], raw[:min(80, len(raw))])
+			continue
+		}
+
+		for _, t := range tags {
+			k := strings.ToLower(t)
+			if !seenTag[k] {
+				seenTag[k] = true
+				allTags = append(allTags, t)
+			}
+		}
+		if summary != "" {
+			allSummaries = append(allSummaries, summary)
+		}
+	}
+
+	if len(allTags) == 0 {
+		log.Printf("[Jardinier] aucun tag généré pour note %s — abandon", job.NoteID[:8])
+		return
+	}
+
+	log.Printf("[Jardinier] note %s (%q): %d tags, %d sections résumées",
+		job.NoteID[:8], job.Title, len(allTags), len(allSummaries))
+
+	// ── 4. Appliquer les tags via tag_note ──────────────────────────────────
+	exec := tools.NewParnasseExecutor(j.storage, j.indexer)
+	result := exec.Execute(tools.ToolCall{
+		Tool: "tag_note",
+		Args: map[string]string{
+			"note_id":    job.NoteID,
+			"library_id": job.LibraryID,
+			"etagere_id": job.EtagereID,
+			"bloc_id":    job.BlocID,
+			"tags":       strings.Join(allTags, ", "),
+		},
+	})
+	if !result.Success {
+		log.Printf("[Jardinier] tag_note échoué pour note %s: %s", job.NoteID[:8], result.Error)
+		// On continue — le condensed_desc et la propagation sont indépendants
+	}
+
+	// ── 5. Construire et sauvegarder condensed_desc ────────────────────────
+	var condensed string
+	if len(allSummaries) > 0 {
+		condensed = strings.Join(allSummaries, " | ")
+		if len(condensed) > 500 {
+			condensed = condensed[:500]
+		}
+	}
+
+	if condensed != "" {
+		note, err := j.storage.LoadNote(job.LibraryID, job.EtagereID, job.BlocID, job.NoteID)
+		if err != nil {
+			log.Printf("[Jardinier] load note %s pour condensed_desc: %v", job.NoteID[:8], err)
+		} else {
+			if note.Metadata == nil {
+				note.Metadata = make(map[string]interface{})
+			}
+			note.Metadata["condensed_desc"] = condensed
+			if err := j.storage.SaveNote(job.LibraryID, job.EtagereID, job.BlocID, note); err != nil {
+				log.Printf("[Jardinier] save condensed_desc pour note %s: %v", job.NoteID[:8], err)
+			}
+		}
+	}
+
+	// ── 6. Re-indexer avec contenu enrichi ──────────────────────────────────
+	// Le contenu enrichi combine tags + condensed + original pour que
+	// l'embedding capture la sémantique enrichie.
+	enrichedContent := job.Content
+	enrichmentPrefix := ""
+	if len(allTags) > 0 {
+		enrichmentPrefix += "[tags: " + strings.Join(allTags, ", ") + "]\n"
+	}
+	if condensed != "" {
+		enrichmentPrefix += "[résumé: " + condensed + "]\n"
+	}
+	if enrichmentPrefix != "" {
+		enrichedContent = enrichmentPrefix + "\n" + job.Content
+	}
+
+	j.indexer.Submit(rag.IndexJob{
+		NoteID:    job.NoteID,
+		LibraryID: job.LibraryID,
+		EtagereID: job.EtagereID,
+		BlocID:    job.BlocID,
+		Title:     job.Title,
+		Content:   enrichedContent,
+		Tags:      allTags,
+		UpdatedAt: time.Now(),
+	})
+
+	// ── 7. Propager vers le haut — déclencher l'enrichissement du bloc parent
+	j.submitHierarchy(hierarchyJob{
+		Level:     "bloc",
+		LibraryID: job.LibraryID,
+		EtagereID: job.EtagereID,
+		BlocID:    job.BlocID,
+	})
+
+	// ── 8. Résonance — interroger le scanner pour des fichiers sémantiquement proches
+	// Si trouvé, une trace est déposée dans Serre / Idées oubliées
+	j.checkResonance(job)
+}
+
+// buildTagPrompt construit le prompt tags + résumé en un seul appel.
+// Tags : phrases nominales de 3-6 mots (concrètes, pas de catégories larges).
+// Résumé : une phrase (max 300 chars) du concept central.
+func (j *Jardinier) buildTagPrompt(sectionLabel, content string, existingTags []string) string {
+	// Tronquer si nécessaire (le découpage en sections fait l'essentiel)
+	if len(content) > maxSectionChars {
+		content = content[:maxSectionChars] + "…"
+	}
+
+	et := ""
+	if len(existingTags) > 0 {
+		et = fmt.Sprintf("\nTags existants (à compléter, ne pas répéter) : %s", strings.Join(existingTags, ", "))
+	}
+
+	return fmt.Sprintf(`À partir du texte suivant, produis :
+
+1. Des PHRASES NOMINALES (3 à 6 mots chacune) qui nomment des tensions,
+   processus ou intentions sous-jacentes. Pas de catégories larges.
+   Exemple : "navigation gravitationnelle de l'attention"
+   Au lieu de : "navigation"
+
+2. Un RÉSUMÉ d'une phrase (max 300 caractères) du concept central.
+
+Format de réponse :
+tags: phrase nominale 1, phrase nominale 2, phrase nominale 3
+resume: Une phrase de résumé ici.
+
+Titre : %s%s
+
+Texte :
+%s
+
+tags:`, sectionLabel, et, content)
+}
+
+// parseJardinierResponse extrait tags + résumé de la réponse LLM.
+// Format attendu :
+//   tags: tag1, tag2, tag3
+//   resume: Une phrase de résumé.
+// ── Canal externe : enrichissement des fichiers scannés ─────────────────────
+
+// scanLoop traite les jobs de fichiers scannés un par un.
+func (j *Jardinier) scanLoop() {
+	for job := range j.scanJobs {
+		time.Sleep(300 * time.Millisecond) // priorité moins forte que les notes
+		j.enrichScan(job)
+	}
+}
+
+// enrichScan enrichit un fichier scanné (code, doc) via un prompt adapté.
+// Tags + résumé sont injectés dans le contenu et le fichier est ré-indexé.
+func (j *Jardinier) enrichScan(job ScanJob) {
+	if strings.TrimSpace(job.Content) == "" {
+		return
+	}
+
+	// Découper si le fichier est long
+	sections := splitSections(job.Content)
+	settings := j.settings()
+
+	var allTags []string
+	var allSummaries []string
+	seenTag := make(map[string]bool)
+
+	for idx, sec := range sections {
+		secLabel := job.Title
+		if sec.Title != "" {
+			secLabel = fmt.Sprintf("%s › %s", job.Title, sec.Title)
+		}
+
+		prompt := j.buildCodeTagPrompt(secLabel, sec.Content, job.FilePath)
+		raw, err := j.provider.Generate(prompt, settings)
+		if err != nil {
+			log.Printf("[Jardinier] scan LLM error section %d fichier %s: %v", idx, job.Title, err)
+			continue
+		}
+
+		tags, summary := parseJardinierResponse(raw)
+		if len(tags) == 0 && summary == "" {
+			log.Printf("[Jardinier] scan aucune réponse valide pour %s — skip", job.Title)
+			continue
+		}
+
+		for _, t := range tags {
+			k := strings.ToLower(t)
+			if !seenTag[k] {
+				seenTag[k] = true
+				allTags = append(allTags, t)
+			}
+		}
+		if summary != "" {
+			allSummaries = append(allSummaries, summary)
+		}
+	}
+
+	if len(allTags) == 0 && len(allSummaries) == 0 {
+		return
+	}
+
+	// Re-indexer avec contenu enrichi (comme pour les notes)
+	enrichedContent := job.Content
+	prefix := ""
+	if len(allTags) > 0 {
+		prefix += "[tags: " + strings.Join(allTags, ", ") + "]\n"
+	}
+	if len(allSummaries) > 0 {
+		prefix += "[file: " + strings.Join(allSummaries, " | ") + "]\n"
+	}
+	if prefix != "" {
+		enrichedContent = prefix + "\n" + job.Content
+	}
+
+	j.indexer.Submit(rag.IndexJob{
+		NoteID:    job.NoteID,
+		LibraryID: job.LibraryID,
+		EtagereID: job.EtagereID,
+		BlocID:    job.BlocID,
+		Title:     job.Title,
+		Content:   enrichedContent,
+		Tags:      allTags,
+		UpdatedAt: time.Now(),
+	})
+
+	log.Printf("[Jardinier] fichier %s enrichi: %d tags, %d chars résumé",
+		job.Title, len(allTags), len(allSummaries))
+}
+
+// buildCodeTagPrompt construit le prompt pour un fichier scanné (code/doc).
+// Demande le rôle du fichier, les patterns, les décisions techniques.
+func (j *Jardinier) buildCodeTagPrompt(sectionLabel, content, filePath string) string {
+	if len(content) > maxSectionChars {
+		content = content[:maxSectionChars] + "…"
+	}
+
+	return fmt.Sprintf(`Analyse cet extrait de code ou documentation.
+
+Identifie :
+1. Le rôle ou la responsabilité de ce code
+2. Les patterns ou décisions techniques visibles
+3. Le problème qu'il résout (pas comment il le fait)
+
+Format de réponse :
+tags: expression 1, expression 2, expression 3
+resume: Rôle et intention de ce code en une phrase.
+
+Fichier : %s
+Section : %s
+
+Contenu :
+%s
+
+tags:`, filePath, sectionLabel, content)
+}
+
+func parseJardinierResponse(raw string) (tags []string, summary string) {
+	lines := strings.Split(strings.TrimSpace(raw), "\n")
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		lower := strings.ToLower(line)
+
+		switch {
+		case strings.HasPrefix(lower, "tags:"):
+			v := strings.TrimPrefix(line, "tags:")
+			v = strings.TrimPrefix(v, "Tags:")
+			v = strings.Trim(v, `"'`)
+			parts := strings.Split(v, ",")
+			for _, p := range parts {
+				p = strings.TrimSpace(p)
+				p = strings.TrimLeft(p, "-•*·123456789. \"'")
+				p = strings.TrimSpace(p)
+				if p != "" && len(p) > 2 {
+					tags = append(tags, p)
+				}
+			}
+
+		case strings.HasPrefix(lower, "resume:") || strings.HasPrefix(lower, "résumé:"):
+			summary = strings.TrimSpace(strings.TrimPrefix(
+				strings.TrimPrefix(
+					strings.TrimPrefix(line, "résumé:"),
+					"resume:"), "Résumé:"))
+			summary = strings.Trim(summary, `"'`)
+		}
+	}
+	return
+}
+
+
+
+

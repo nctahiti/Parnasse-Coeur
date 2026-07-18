@@ -1,0 +1,37 @@
+# Binaries
+operateur/
+*.exe
+*.so
+*.dll
+*.lib
+*.pdb
+*.aar
+*.zip
+*.bin
+
+# Build artifacts
+build/
+*.recipe
+*.tlog
+*.lastbuildstate
+*.obj
+*.vcxproj*
+*.sln
+*.filters
+CMakeCache.txt
+cmake_install.cmake
+
+# ML Models (huge)
+internal/embedworker/penelope/models/
+internal/embedworker/penelope/third_party/
+
+# Data
+data/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

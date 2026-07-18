@@ -1,0 +1,10 @@
+type Server struct {
+	router      *gin.Engine
+	storage     *storage.FileStorage
+	agent       *agent.Agent
+	indexer     *rag.Indexer
+	jardinier   *agent.Jardinier
+	transcriber models.Transcriber // Singularité — NoopTranscriber par défaut
+	dataPath    string
+	webuiPath   string // Chemin vers le build Flutter web (Parnasse-reflet)
+}

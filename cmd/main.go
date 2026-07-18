@@ -1,0 +1,140 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"net"
+	"os"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
+	"time"
+
+	"github.com/joho/godotenv"
+	"github.com/nicol/parnasse-backend/internal/agent"
+	"github.com/nicol/parnasse-backend/internal/api"
+)
+
+// getMemMB retourne la mémoire allouée Go (Alloc) en Mo — rapide, non-bloquant.
+func getMemMB() uint64 {
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	return m.Alloc / 1024 / 1024
+}
+
+func main() {
+	// DNS : sur Android (Termux), /etc/resolv.conf n'existe pas → Go utilise [::1]:53 (vide)
+	// On force le résolveur C (système) qui utilise les DNS du WiFi.
+	if runtime.GOOS == "linux" {
+		if _, err := os.Stat("/etc/resolv.conf"); os.IsNotExist(err) {
+			log.Println("[DNS] /etc/resolv.conf absent → résolveur CGO (Android)")
+			net.DefaultResolver = &net.Resolver{PreferGo: false}
+		}
+	}
+
+	// Limite mémoire Go : 4 Go soft limit
+	// Go GC plus agressif avant d'atteindre cette limite ; évite les heap de 6+ Go
+	debug.SetMemoryLimit(2500 << 20) // 2.5 GB
+	log.Printf("[MEM] Soft memory limit: 2.5 GB")
+
+	// Charger .env si présent
+	_ = godotenv.Load()
+
+	// Configuration depuis environnement
+	dataPath := os.Getenv("DATA_PATH")
+	if dataPath == "" {
+		dataPath = "./parnasse-data"
+	}
+	// Toujours absolu
+	if abs, err := filepath.Abs(dataPath); err == nil {
+		dataPath = abs
+	}
+
+	ollamaURL := os.Getenv("OLLAMA_URL")
+	if ollamaURL == "" {
+		ollamaURL = "http://localhost:11434"
+	}
+
+	ollamaModel := os.Getenv("OLLAMA_MODEL")
+	if ollamaModel == "" {
+		ollamaModel = "mistral"
+	}
+
+	port := 8008
+	if p := os.Getenv("PORT"); p != "" {
+		fmt.Sscanf(p, "%d", &port)
+	}
+
+	log.Printf("[MAIN] Starting Parnasse Backend")
+	log.Printf("[MAIN] DATA_PATH: %s", dataPath)
+	log.Printf("[MAIN] OLLAMA_URL: %s", ollamaURL)
+	log.Printf("[MAIN] OLLAMA_MODEL: %s", ollamaModel)
+	log.Printf("[MAIN] PORT: %d", port)
+	log.Printf("[MAIN] Scanner API: :9999")
+
+	// Créer le dossier data s'il n'existe pas
+	if err := os.MkdirAll(dataPath, 0755); err != nil {
+		log.Fatalf("[MAIN] Failed to create data directory: %v", err)
+	}
+
+	tagBufferSize := 256
+	if p := os.Getenv("RAG_BUFFER_SIZE"); p != "" {
+		fmt.Sscanf(p, "%d", &tagBufferSize)
+	}
+
+	log.Printf("[MAIN] RAG_BUFFER_SIZE: %d", tagBufferSize)
+
+	// Créer le serveur API principal
+	server := api.NewServerWithRAGBuffer(dataPath, ollamaURL, ollamaModel, tagBufferSize)
+
+	// Démarrer le scanner API (port 9999) en parallèle
+	// Le Jardinier externe enrichit chaque fichier indexé
+	jardinier := server.Jardinier()
+	scanCallback := func(noteID, title, content string, tags []string, libraryID, etagereID, blocID string) {
+		jardinier.SubmitScan(agent.ScanJob{
+			NoteID:    noteID,
+			Title:     title,
+			Content:   content,
+			Tags:      tags,
+			LibraryID: libraryID,
+			EtagereID: etagereID,
+			BlocID:    blocID,
+			FilePath:  blocID, // blocID contient le chemin absolu du dossier
+		})
+	}
+	go func() {
+		log.Printf("[MAIN] Starting Scanner API on :9999")
+		if err := api.StartScannerServer(server.Indexer(), dataPath, scanCallback); err != nil {
+			log.Printf("[MAIN] Scanner API error: %v", err)
+		}
+	}()
+
+	// GOROUTINE MÉMOIRE : libère les pages Go inutilisées toutes les 5 minutes
+	// Go conserve les pages heap dans son cache après le GC ; sur Windows, cela
+	// gonfle la RSS (working set) bien au-delà de la mémoire réellement utile.
+	// FreeOSMemory() force VirtualFree → l'OS récupère les pages inactives.
+	// Un runtime.GC() explicite avant FreeOSMemory() est plus efficace car Go
+	// peut compacter le heap avant de libérer les pages.
+	go func() {
+		ticker := time.NewTicker(5 * time.Minute)
+		defer ticker.Stop()
+		log.Printf("[MEM] FreeOSMemory goroutine active (intervalle 5 min)")
+		for range ticker.C {
+			before := getMemMB()
+			runtime.GC()
+			debug.FreeOSMemory()
+			after := getMemMB()
+			if after < before {
+				log.Printf("[MEM] FreeOSMemory: %d MB → %d MB (libéré %d MB)", before, after, before-after)
+			} else {
+				log.Printf("[MEM] FreeOSMemory: %d MB (stable)", after)
+			}
+		}
+	}()
+
+	// Démarrer le serveur principal
+	log.Printf("[MAIN] Server listening on :%d", port)
+	if err := server.Start(port); err != nil {
+		log.Fatalf("[MAIN] Server error: %v", err)
+	}
+}
