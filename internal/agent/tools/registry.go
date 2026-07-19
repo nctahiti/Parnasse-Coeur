@@ -239,8 +239,8 @@ func AllTools() []Tool {
 		{
 			Name:        "read_note",
 			Family:      "read",
-			Description: "Lire le contenu complet d'une note par son ID",
-			ArgsSchema:  "\u2605 note_id=\"uuid\" \u2605 library_id=\"uuid\" \u25CB etagere_id=\"uuid\" \u25CB bloc_id=\"uuid\"",
+			Description: "Lire le contenu complet d'une note par son ID ou par son titre (plus simple que l'UUID).",
+			ArgsSchema:  "\u25CB note_id=\"uuid\" \u25CB title=\"string\" \u25CB library_id=\"uuid\" \u25CB etagere_id=\"uuid\" \u25CB bloc_id=\"uuid\"",
 		},
 		{
 			Name:        "list_notes",

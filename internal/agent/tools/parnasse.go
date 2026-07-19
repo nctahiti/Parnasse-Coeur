@@ -28,6 +28,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/nicol/parnasse-backend/internal/rag"
+	"github.com/nicol/parnasse-backend/internal/models"
 	"github.com/nicol/parnasse-backend/internal/storage"
 )
 
@@ -427,14 +428,74 @@ func (e *ParnasseExecutor) searchFulltext(call ToolCall) ToolResult {
 
 // ── Read ──────────────────────────────────────────────────────────────────────
 
+// findNoteByTitle cherche une note par son titre dans une bibliothèque.
+// Retourne les IDs (lib, etagere, bloc) et la note trouvée, ou nil.
+// Comparaison insensible à la casse et aux accents.
+func (e *ParnasseExecutor) findNoteByTitle(libID, title string) (string, string, string, *models.Note) {
+	titleNorm := normalize(title)
+
+	// Chercher dans une bibliothèque spécifique, ou toutes
+	var libs []string
+	if libID != "" {
+		libs = []string{libID}
+	} else {
+		libraries, err := e.storage.ListLibraries()
+		if err != nil {
+			return "", "", "", nil
+		}
+		for _, l := range libraries {
+			libs = append(libs, l.ID)
+		}
+	}
+
+	for _, lid := range libs {
+		etageres, err := e.storage.ListEtageres(lid)
+		if err != nil {
+			continue
+		}
+		for _, et := range etageres {
+			blocs, err := e.storage.ListBlocs(lid, et.ID)
+			if err != nil {
+				continue
+			}
+			for _, bl := range blocs {
+				notes, err := e.storage.ListNotes(lid, et.ID, bl.ID)
+				if err != nil {
+					continue
+				}
+				for _, n := range notes {
+					if normalize(n.Title) == titleNorm {
+						return lid, et.ID, bl.ID, &n
+					}
+				}
+			}
+		}
+	}
+	return "", "", "", nil
+}
+
+// readNote lit une note par son ID ou par son titre.
 func (e *ParnasseExecutor) readNote(call ToolCall) ToolResult {
 	libID := call.Args["library_id"]
 	etID  := call.Args["etagere_id"]
 	blID  := call.Args["bloc_id"]
 	nID   := call.Args["note_id"]
+	title := call.Args["title"]
+
+	// Recherche par titre si pas de note_id
+	if nID == "" && title != "" {
+		foundLib, foundEt, foundBl, foundNote := e.findNoteByTitle(libID, title)
+		if foundNote == nil {
+			return errResult(call.Tool, "note introuvable par titre: "+title)
+		}
+		nID = foundNote.ID
+		libID = foundLib
+		etID = foundEt
+		blID = foundBl
+	}
 
 	if nID == "" {
-		return errResult(call.Tool, "arg note_id requis")
+		return errResult(call.Tool, "arg note_id ou title requis")
 	}
 	// Si les IDs parents manquent, on cherche la note dans toutes les étagères
 	if libID == "" || etID == "" || blID == "" {
@@ -723,6 +784,24 @@ func (e *ParnasseExecutor) createNote(call ToolCall) ToolResult {
 	if libID == "" { libID = e.firstUserLibrary() }
 	if etID == ""  { etID = e.findEtagereForBloc(libID, blID) }
 	if content == "" { content = "(note vide)" }
+
+	// Si le titre est générique ("Note", vide), utiliser le début du contenu
+	if title == "" || title == "Note" {
+		if content != "" && content != "(note vide)" {
+			// Prendre les premiers mots (max 60 chars, couper sur un espace)
+			trimmed := strings.TrimSpace(content)
+			if len(trimmed) > 60 {
+				if idx := strings.LastIndex(trimmed[:60], " "); idx > 0 {
+					trimmed = trimmed[:idx]
+				} else {
+					trimmed = trimmed[:60]
+				}
+			}
+			if trimmed != "" {
+				title = trimmed
+			}
+		}
+	}
 
 	note, err := e.storage.CreateNote(libID, etID, blID, title, content, -1)
 	if err != nil {
