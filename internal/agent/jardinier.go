@@ -858,12 +858,28 @@ func parseJardinierResponse(raw string) (tags []string, summary string) {
 	lines := strings.Split(strings.TrimSpace(raw), "\n")
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
-		lower := strings.ToLower(line)
+		// Nettoyer les marqueurs markdown (**bold**, *, -)
+		clean := strings.TrimLeft(line, "*•-·#")
+		clean = strings.TrimRight(clean, "*:")
+		clean = strings.TrimSpace(clean)
+		lower := strings.ToLower(clean)
 
 		switch {
-		case strings.HasPrefix(lower, "tags:"):
-			v := strings.TrimPrefix(line, "tags:")
-			v = strings.TrimPrefix(v, "Tags:")
+		case strings.HasPrefix(lower, "tags:"),
+			strings.HasPrefix(lower, "phrases nominales"),
+			strings.HasPrefix(lower, "mots-clés"),
+			strings.HasPrefix(lower, "tag:"):
+			v := clean
+			// Enlever le préfixe
+			for _, prefix := range []string{"tags:", "Tags:", "tag:", "Tag:",
+				"phrases nominales", "Phrases nominales", "Phrases Nominales",
+				"mots-clés", "Mots-clés", "mots clés", "Mots clés"} {
+				if strings.HasPrefix(strings.ToLower(v), strings.ToLower(prefix)) {
+					v = strings.TrimSpace(v[len(prefix):])
+					break
+				}
+			}
+			v = strings.TrimLeft(v, ":-•*·\"' ")
 			v = strings.Trim(v, `"'`)
 			parts := strings.Split(v, ",")
 			for _, p := range parts {
@@ -875,12 +891,16 @@ func parseJardinierResponse(raw string) (tags []string, summary string) {
 				}
 			}
 
-		case strings.HasPrefix(lower, "resume:") || strings.HasPrefix(lower, "résumé:"):
-			summary = strings.TrimSpace(strings.TrimPrefix(
-				strings.TrimPrefix(
-					strings.TrimPrefix(line, "résumé:"),
-					"resume:"), "Résumé:"))
-			summary = strings.Trim(summary, `"'`)
+		case strings.HasPrefix(lower, "resume:") || strings.HasPrefix(lower, "résumé:"),
+			strings.HasPrefix(lower, "resume") || strings.HasPrefix(lower, "résumé"):
+			summary = clean
+			for _, prefix := range []string{"resume:", "Résumé:", "résumé:", "Resume:", "resume", "Résumé", "résumé"} {
+				if strings.HasPrefix(strings.ToLower(summary), strings.ToLower(prefix)) {
+					summary = strings.TrimSpace(summary[len(prefix):])
+					break
+				}
+			}
+			summary = strings.Trim(summary, `":' `)
 		}
 	}
 	return
