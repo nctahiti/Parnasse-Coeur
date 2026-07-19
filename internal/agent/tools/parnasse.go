@@ -1605,7 +1605,7 @@ func (e *ParnasseExecutor) listScanner(call ToolCall) ToolResult {
 				info = fmt.Sprintf(" (%d o)", entry.Size)
 			}
 		}
-		sb.WriteString(fmt.Sprintf("  %s %s%s\n", prefix, entry.Name, info))
+		sb.WriteString(fmt.Sprintf("  %s %s%s  path=%s\n", prefix, entry.Name, info, entry.Path))
 	}
 
 	return ToolResult{

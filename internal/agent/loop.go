@@ -185,6 +185,16 @@ const (
 
 )
 
+// ═══ INDEX DES PARAMÈTRES — boucle agentique ═══
+// Ces constantes contrôlent la profondeur et la surface de recherche.
+// Ajuster avec parcimonie : plus de contexte = plus de tokens = plus de latence.
+const (
+	MaxThoughtTrace    = 4   // nombre de pensées gardées dans la trace
+	MaxToolTrace       = 8   // nombre d'outils gardés dans la trace
+	ToolResultMaxChars = 250 // taille max d'un résumé d'outil dans la trace
+	ToolContextLines   = 3   // nombre de résultats d'outils réinjectés comme contexte frais
+)
+
 
 
 // LoopStep est une étape dans la trace de la boucle.
@@ -1380,6 +1390,60 @@ func (e *LoopEngine) runWithHistory(history []string, userInput string, onStep f
 
 //   6. Ancre >>  (force une action immédiate)
 
+// buildToolSuggestions génère "Ce que tu peux faire maintenant" basé sur les derniers outils.
+// Suggère les prochaines actions possibles selon le contexte découvert.
+func (e *LoopEngine) buildToolSuggestions() string {
+	if len(e.calledTools) == 0 {
+		return ""
+	}
+	
+	// Analyser le dernier outil appelé
+	lastTool := e.calledTools[len(e.calledTools)-1]
+	
+	var sb strings.Builder
+	sb.WriteString("Ce que tu peux faire maintenant :\n")
+	
+	switch lastTool.Tool {
+	case "list_scanner":
+		sb.WriteString("  - list_scanner path=\"...\" pour explorer un dossier\n")
+		sb.WriteString("  - search_scanner query=\"...\" pour chercher dans les fichiers\n")
+		sb.WriteString("  - read_file path=\"...\" pour lire un fichier\n")
+		
+	case "list_blocs":
+		sb.WriteString("  - list_notes bloc_id=[N] pour voir les notes d'un bloc\n")
+		sb.WriteString("  - search_rag query=\"...\" pour chercher dans les notes\n")
+		if len(e.discoveredBlocs) > 0 {
+			sb.WriteString(fmt.Sprintf("  - read_note title=\"...\" pour lire une note specifique\n"))
+		}
+		
+	case "list_notes":
+		sb.WriteString("  - read_note title=\"...\" pour lire une note par son titre\n")
+		sb.WriteString("  - search_rag query=\"...\" pour chercher dans les notes\n")
+		
+	case "search_rag":
+		sb.WriteString("  - read_note title=\"...\" pour lire une note trouvee (utilise son titre)\n")
+		sb.WriteString("  - search_rag query=\"...\" pour affiner la recherche\n")
+		
+	case "search_scanner":
+		sb.WriteString("  - read_file path=\"...\" pour lire un fichier trouve\n")
+		sb.WriteString("  - loupe path=\"...\" pour inspecter un fichier\n")
+		
+	case "read_note", "read_file":
+		sb.WriteString("  - La note est lue. Tu peux repondre a la tache.\n")
+		sb.WriteString("  - search_rag query=\"...\" pour approfondir\n")
+		
+	default:
+		// Suggestion générique
+		if len(e.discoveredBlocs) > 0 {
+			sb.WriteString("  - list_notes bloc_id=[1] pour explorer un bloc\n")
+		}
+		sb.WriteString("  - search_rag query=\"...\" pour chercher dans les notes\n")
+	}
+	
+	return sb.String()
+}
+
+// buildIterationPrompt construit le prompt complet pour une itération.
 func (e *LoopEngine) buildIterationPrompt(task string, thoughtTrace []string, iter int) string {
 	var sb strings.Builder
 
@@ -1413,8 +1477,8 @@ func (e *LoopEngine) buildIterationPrompt(task string, thoughtTrace []string, it
 		}
 	}
 
-	// 1c. POULS DU PARNASSE — état vivant des services
-	if e.poulsFn != nil {
+	// 1c. POULS DU PARNASSE — état vivant des services (tour 1 uniquement)
+	if e.poulsFn != nil && iter == 1 {
 		pouls := e.poulsFn()
 		if pouls != "" {
 			sb.WriteString("POULS DU PARNASSE :\n")
@@ -1440,10 +1504,10 @@ func (e *LoopEngine) buildIterationPrompt(task string, thoughtTrace []string, it
 			sb.WriteString(" (dernier)")
 		}
 		sb.WriteString(" ---\n")
-		// Garder les 4 dernières pensées seulement
+		// Garder les MaxThoughtTrace dernières pensées seulement
 		traceWindow := thoughtTrace
-		if len(traceWindow) > 4 {
-			traceWindow = traceWindow[len(traceWindow)-4:]
+		if len(traceWindow) > MaxThoughtTrace {
+			traceWindow = traceWindow[len(traceWindow)-MaxThoughtTrace:]
 		}
 		for _, t := range traceWindow {
 			sb.WriteString(fmt.Sprintf("  %s\n", t))
@@ -1451,20 +1515,20 @@ func (e *LoopEngine) buildIterationPrompt(task string, thoughtTrace []string, it
 		if len(e.calledTools) > 0 {
 			sb.WriteString("\n  Deja fait :\n")
 			seen := make(map[string]bool)
-			// Garder les 5 derniers outils uniques seulement
+			// Garder les MaxToolTrace derniers outils uniques seulement
 			toolWindow := e.calledTools
-			if len(toolWindow) > 8 {
-				toolWindow = toolWindow[len(toolWindow)-8:]
+			if len(toolWindow) > MaxToolTrace {
+				toolWindow = toolWindow[len(toolWindow)-MaxToolTrace:]
 			}
 			for _, ct := range toolWindow {
 				if !seen[ct.ArgsKey] {
 					seen[ct.ArgsKey] = true
 					if ct.Result != "" {
-						// Résultat tronqué à 80 chars max dans la trace
-						result := ct.Result
-						if len(result) > 80 {
-							result = result[:80] + "..."
-						}
+							// Résultat tronqué à ToolResultMaxChars dans la trace
+							result := ct.Result
+							if len(result) > ToolResultMaxChars {
+								result = result[:ToolResultMaxChars] + "..."
+							}
 						sb.WriteString(fmt.Sprintf("    - %s (tour %d) → %s\n", ct.Tool, ct.Iter, result))
 					} else {
 						sb.WriteString(fmt.Sprintf("    - %s (tour %d)\n", ct.Tool, ct.Iter))
@@ -1486,6 +1550,15 @@ func (e *LoopEngine) buildIterationPrompt(task string, thoughtTrace []string, it
 	sb.WriteString("Tache : ")
 	sb.WriteString(task)
 	sb.WriteString("\n\n")
+
+	// 5b. CE QUE TU PEUX FAIRE MAINTENANT — suggestions post-outils
+	if len(e.calledTools) > 0 {
+		suggestions := e.buildToolSuggestions()
+		if suggestions != "" {
+			sb.WriteString(suggestions)
+			sb.WriteString("\n")
+		}
+	}
 
 	// 6. L'ancre >> invite le modele a repondre par une action ou ✓
 	// Les règles et les exemples sont maintenant dans le template Persona
