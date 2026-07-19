@@ -43,7 +43,7 @@ var PénélopeModels = []ModelRef{
 	{
 		Repo:     "nomic-ai/nomic-embed-text-v1.5",
 		File:     "onnx/model_quantized.onnx",
-		Version:  "v1.5",
+		Version:  "main",
 		SHA256:   "",
 		Filename: "nomic-embed-text-v1.5.onnx",
 	},

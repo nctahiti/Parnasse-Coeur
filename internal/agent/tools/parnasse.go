@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -101,6 +102,8 @@ func (e *ParnasseExecutor) Execute(call ToolCall) ToolResult {
 		return e.chargerSkillTool(call)
 	case "loupe":
 		return e.loupeTool(call)
+	case "list_scanner":
+		return e.listScanner(call)
 	default:
 		return ToolResult{Tool: call.Tool, Success: false, Error: "outil inconnu: " + call.Tool}
 	}
@@ -1422,6 +1425,117 @@ func (e *ParnasseExecutor) loupeTool(call ToolCall) ToolResult {
 		Data: map[string]string{
 			"file": loupeResult.File,
 			"type": loupeResult.Type,
+		},
+	}
+}
+
+// listScanner appelle l'API Cœur pour lister le contenu d'un répertoire
+// du workspace. Sans path : liste les dossiers racines surveillés par le Scanner.
+func (e *ParnasseExecutor) listScanner(call ToolCall) ToolResult {
+	path := call.Args["path"]
+
+	var reqURL string
+	if path == "" {
+		// Racine : lister les dossiers surveillés
+		reqURL = "http://localhost:8000/api/scanner/shelf"
+	} else {
+		reqURL = "http://localhost:8000/api/scanner/browse?path=" + url.QueryEscape(path)
+	}
+
+	resp, err := http.Get(reqURL)
+	if err != nil {
+		return errResult(call.Tool, "API scanner injoignable: "+err.Error())
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 {
+		return errResult(call.Tool, fmt.Sprintf("scanner erreur %d", resp.StatusCode))
+	}
+
+	// Structure commune : entries avec Name, Path, IsDir
+	type entry struct {
+		Name     string `json:"name"`
+		Path     string `json:"path"`
+		IsDir    bool   `json:"is_dir"`
+		Size     int64  `json:"size,omitempty"`
+		Modified string `json:"modified,omitempty"`
+		Ext      string `json:"ext,omitempty"`
+	}
+	var entries []entry
+
+	if path == "" {
+		// Réponse shelf : {"entries": [...], "count": N}
+		var shelfResp struct {
+			Entries []entry `json:"entries"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&shelfResp); err != nil {
+			return errResult(call.Tool, "réponse scanner invalide: "+err.Error())
+		}
+		entries = shelfResp.Entries
+	} else {
+		// Réponse browse : {"path": "...", "entries": [...]}
+		var browseResp struct {
+			Path    string  `json:"path"`
+			Entries []entry `json:"entries"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&browseResp); err != nil {
+			return errResult(call.Tool, "réponse scanner invalide: "+err.Error())
+		}
+		entries = browseResp.Entries
+	}
+
+	if len(entries) == 0 {
+		loc := "la racine du scanner"
+		if path != "" {
+			loc = path
+		}
+		return ToolResult{
+			Tool:    call.Tool,
+			Success: true,
+			Output:  fmt.Sprintf("Répertoire vide : %s", loc),
+		}
+	}
+
+	var sb strings.Builder
+	loc := "Scanner — dossiers surveillés"
+	if path != "" {
+		loc = path
+	}
+	sb.WriteString(fmt.Sprintf("📂 %s — %d entrée(s) :\n", loc, len(entries)))
+
+	// Trier : dossiers d'abord, puis fichiers
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].IsDir != entries[j].IsDir {
+			return entries[i].IsDir
+		}
+		return entries[i].Name < entries[j].Name
+	})
+
+	for _, entry := range entries {
+		prefix := "📄"
+		if entry.IsDir {
+			prefix = "📁"
+		}
+		info := ""
+		if !entry.IsDir && entry.Size > 0 {
+			if entry.Size > 1024*1024 {
+				info = fmt.Sprintf(" (%.1f Mo)", float64(entry.Size)/(1024*1024))
+			} else if entry.Size > 1024 {
+				info = fmt.Sprintf(" (%d Ko)", entry.Size/1024)
+			} else {
+				info = fmt.Sprintf(" (%d o)", entry.Size)
+			}
+		}
+		sb.WriteString(fmt.Sprintf("  %s %s%s\n", prefix, entry.Name, info))
+	}
+
+	return ToolResult{
+		Tool:    call.Tool,
+		Success: true,
+		Output:  sb.String(),
+		Data: map[string]string{
+			"path":    path,
+			"entries": fmt.Sprintf("%d", len(entries)),
 		},
 	}
 }

@@ -217,6 +217,12 @@ func AllTools() []Tool {
 			ArgsSchema:  "\u2605 query=\"string\" \u25CB mode=\"string\" \u25CB gravity=\"float\"",
 		},
 		{
+			Name:        "list_scanner",
+			Family:      "scanner",
+			Description: "Lister les fichiers et dossiers d'un repertoire du workspace (projet, coeur, Chronos). Sans path : liste la racine du scanner.",
+			ArgsSchema:  "○ path=\"string\"",
+		},
+		{
 			Name:        "loupe",
 			Family:      "scanner",
 			Description: "Inspecter la structure d'un fichier (squelette + stats). Utile pour comprendre la forme d'un fichier avant de l'importer.",

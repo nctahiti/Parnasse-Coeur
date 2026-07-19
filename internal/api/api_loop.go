@@ -180,10 +180,11 @@ func (s *Server) buildLoopEngine(req LoopRequest) *agent.LoopEngine {
 	}
 
 	perms := tools.Permissions{
-		Search: true,
-		Read:   true,
-		Write:  req.AllowWrite,
-		Move:   req.AllowMove,
+		Search:  true,
+		Read:    true,
+		Write:   req.AllowWrite,
+		Move:    req.AllowMove,
+		Scanner: true,
 	}
 
 	config := agent.LoopConfig{
