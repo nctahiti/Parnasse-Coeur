@@ -131,14 +131,15 @@ func NewServerWithRAGBuffer(dataPath, ollamaURL, ollamaModel string, ragBufferSi
 		}
 		return models.AgentSettings{
 			Provider:    "network",
-			Model:       "mistral",
+			Model:       "llama3.2",
 			EndpointURL: "http://localhost:11434",
-			Temperature: 0.3,
-			MaxTokens:   1024,
+			Temperature: 0.1,
+			MaxTokens:   2048,
 			NCtx:        4096,
 		}
 	}
 	jard := agent.NewJardinier(fs, indexer, jardinierProvider, jardinierSettingsFn)
+	jard.SetEnabled(true) // Active le Jardinier (Submit + SubmitScan)
 	jard.Start()
 
 	// WorkerManager - orchestre Pénélope et les workers d'embedding

@@ -35,6 +35,10 @@ type Library struct {
 	// Owner : "user" (sync) ou "agent" (local uniquement, jamais synchronisé).
 	// Défaut "user" pour rétrocompatibilité (champ absent dans les anciennes Libraries).
 	Owner       LibraryOwner `json:"owner,omitempty"`
+
+	// Enrichissement semantique — alimente par le Jardinier (bottom-up)
+	Tags    []string `json:"tags,omitempty"`
+	Summary string   `json:"summary,omitempty"`
 }
 
 // Etagere représente une étagère (collection de blocs)

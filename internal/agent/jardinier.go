@@ -215,6 +215,8 @@ func (j *Jardinier) hierarchyLoop() {
 			j.enrichBloc(job)
 		case "etagere":
 			j.enrichEtagere(job)
+		case "bibliotheque":
+			j.enrichBibliotheque(job)
 		}
 	}
 }
@@ -264,8 +266,8 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 		return
 	}
 
-	// 5. Parser tags + summary
-	tags, summary := parseBlocTags(raw)
+	// 5. Parser tags + summary — format @tag / @resume unifié
+	tags, summary := parseJardinierResponse(raw)
 	if len(tags) == 0 {
 		log.Printf("[Jardinier] aucun tag parsé pour bloc %s — réponse: %q", shorter(blID), raw[:min(80, len(raw))])
 		return
@@ -341,7 +343,7 @@ func (j *Jardinier) enrichEtagere(job hierarchyJob) {
 		return
 	}
 
-	tags, summary := parseBlocTags(raw) // même parseur, même format
+	tags, summary := parseJardinierResponse(raw)
 	if len(tags) == 0 {
 		log.Printf("[Jardinier] aucun tag parsé pour étagère %s — réponse: %q", shorter(etID), raw[:min(80, len(raw))])
 		return
@@ -367,6 +369,77 @@ func (j *Jardinier) enrichEtagere(job hierarchyJob) {
 
 	log.Printf("[Jardinier] étagère %s enrichie: %d tags, résumé %d chars",
 		etagere.Title, len(merged), len(summary))
+
+	// 8. Déclencher l'enrichissement de la bibliothèque parente
+	j.submitHierarchy(hierarchyJob{
+		Level:     "bibliotheque",
+		LibraryID: libID,
+	})
+}
+
+// enrichBibliotheque lit tous les Etagere.Summary de la bibliothèque, appelle le LLM,
+// puis sauvegarde dans Library.Tags / Library.Summary.
+func (j *Jardinier) enrichBibliotheque(job hierarchyJob) {
+	libID := job.LibraryID
+
+	library, err := j.storage.LoadLibraryMetadata(libID)
+	if err != nil {
+		log.Printf("[Jardinier] bibliothèque %s introuvable: %v", shorter(libID), err)
+		return
+	}
+
+	etageres, err := j.storage.ListEtageres(libID)
+	if err != nil {
+		log.Printf("[Jardinier] list étagères bibliothèque %s: %v", shorter(libID), err)
+		return
+	}
+	if len(etageres) == 0 { return }
+
+	var summaries []string
+	for _, e := range etageres {
+		if strings.TrimSpace(e.Summary) != "" {
+			summaries = append(summaries, fmt.Sprintf("%s: %s", e.Title, e.Summary))
+		}
+	}
+	if len(summaries) == 0 {
+		log.Printf("[Jardinier] bibliothèque %s — pas de résumés d'étagères, skip", shorter(libID))
+		return
+	}
+
+	prompt := j.buildBibliothequePrompt(library.Name, summaries)
+	settings := j.settings()
+	raw, err := j.provider.Generate(prompt, settings)
+	if err != nil {
+		log.Printf("[Jardinier] LLM error pour bibliothèque %s: %v", shorter(libID), err)
+		return
+	}
+
+	tags, summary := parseJardinierResponse(raw)
+	if len(tags) == 0 {
+		log.Printf("[Jardinier] aucun tag parsé pour bibliothèque %s — réponse: %q", shorter(libID), raw[:min(80, len(raw))])
+		return
+	}
+
+	seen := make(map[string]bool)
+	var merged []string
+	for _, t := range library.Tags {
+		k := strings.ToLower(strings.TrimSpace(t))
+		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
+	}
+	for _, t := range tags {
+		k := strings.ToLower(strings.TrimSpace(t))
+		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
+	}
+
+	library.Tags = merged
+	library.Summary = summary
+	if err := j.storage.SaveLibraryMetadata(library); err != nil {
+		log.Printf("[Jardinier] save bibliothèque %s: %v", shorter(libID), err)
+		return
+	}
+
+	log.Printf("[Jardinier] bibliothèque %s enrichie: %d tags, résumé %d chars",
+		library.Name, len(merged), len(summary))
 }
 
 // buildBlocPrompt construit le prompt pour enrichir un bloc.
@@ -381,13 +454,13 @@ func (j *Jardinier) buildBlocPrompt(title string, titles, summaries []string) st
 		s += fmt.Sprintf("  %d. %s\n", i+1, cd)
 	}
 	s += `
-À partir de ces résumés, génère:
-- 5-8 tags qui créent des connexions sémantiques transversales
-- Un résumé d'une phrase (max 300 caractères) du thème central du bloc
+@tag Une connexion sémantique transversale entre ces notes (3-6 mots)
+@tag Une autre connexion transversale
+@tag Encore une autre
+@resume Le thème central du bloc en une phrase (max 300 caractères)
 
-Format:
-tags: tag1, tag2, tag3, tag4, tag5, tag6
-summary: Une phrase de résumé ici.
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
 `
 	return s
 }
@@ -400,43 +473,35 @@ func (j *Jardinier) buildEtagerePrompt(title string, names, summaries []string) 
 		s += fmt.Sprintf("  %d. %s\n", i+1, sm)
 	}
 	s += `
-À partir de ces résumés de blocs, génère:
-- 5-8 tags qui connectent les thèmes entre blocs
-- Un résumé d'une phrase (max 300 caractères) du thème de l'étagère
+@tag Une connexion thématique entre ces blocs (3-6 mots)
+@tag Une autre connexion
+@tag Encore une autre
+@resume Le thème de l'étagère en une phrase (max 300 caractères)
 
-Format:
-tags: tag1, tag2, tag3, tag4, tag5, tag6
-summary: Une phrase de résumé ici.
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
 `
 	return s
 }
 
-// parseBlocTags extrait tags + summary d'une réponse LLM.
-// Format attendu:
-//   tags: mot1, mot2, mot3
-//   summary: Texte de résumé.
-func parseBlocTags(raw string) (tags []string, summary string) {
-	lines := strings.Split(raw, "\n")
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(strings.ToLower(line), "tags:") {
-			v := strings.TrimPrefix(line, "tags:")
-			v = strings.TrimPrefix(v, "Tags:")
-			parts := strings.Split(v, ",")
-			for _, p := range parts {
-				if t := strings.TrimSpace(p); t != "" && len(t) > 1 {
-					tags = append(tags, t)
-				}
-			}
-		} else if strings.HasPrefix(strings.ToLower(line), "summary:") {
-			summary = strings.TrimSpace(strings.TrimPrefix(line, "summary:"))
-			summary = strings.TrimPrefix(summary, "Summary:")
-		}
+// buildBibliothequePrompt construit le prompt pour enrichir une bibliothèque.
+func (j *Jardinier) buildBibliothequePrompt(title string, etageres []string) string {
+	s := fmt.Sprintf("Bibliothèque: %s\nÉtagères:\n", title)
+	for i, sm := range etageres {
+		if len(sm) > 300 { sm = sm[:300] + "…" }
+		s += fmt.Sprintf("  %d. %s\n", i+1, sm)
 	}
-	return
+	s += `
+@tag Une connexion entre les thèmes des étagères (3-6 mots)
+@tag Une autre connexion
+@tag Encore une autre
+@resume L'intention unificatrice de la bibliothèque en une phrase (max 300 caractères)
+
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
+`
+	return s
 }
-
-
 
 // ── Découpage des notes longues ──────────────────────────────────────────────
 
@@ -714,25 +779,20 @@ func (j *Jardinier) buildTagPrompt(sectionLabel, content string, existingTags []
 		et = fmt.Sprintf("\nTags existants (à compléter, ne pas répéter) : %s", strings.Join(existingTags, ", "))
 	}
 
-	return fmt.Sprintf(`À partir du texte suivant, produis :
+	return fmt.Sprintf(`À partir de la note suivante, produis :
 
-1. Des PHRASES NOMINALES (3 à 6 mots chacune) qui nomment des tensions,
-   processus ou intentions sous-jacentes. Pas de catégories larges.
-   Exemple : "navigation gravitationnelle de l'attention"
-   Au lieu de : "navigation"
+@tag Une phrase nominale de 3 à 6 mots (tension, processus, intention) circonscriptive au sujet abordé
+@tag Une autre phrase nominale
+@tag Encore une autre
+@resume Une phrase de résumé (max 300 caractères) couvrant l'espace sémantique
 
-2. Un RÉSUMÉ d'une phrase (max 300 caractères) du concept central.
-
-Format de réponse :
-tags: phrase nominale 1, phrase nominale 2, phrase nominale 3
-resume: Une phrase de résumé ici.
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
 
 Titre : %s%s
 
 Texte :
-%s
-
-tags:`, sectionLabel, et, content)
+%s`, sectionLabel, et, content)
 }
 
 // parseJardinierResponse extrait tags + résumé de la réponse LLM.
@@ -836,71 +896,34 @@ func (j *Jardinier) buildCodeTagPrompt(sectionLabel, content, filePath string) s
 
 	return fmt.Sprintf(`Analyse cet extrait de code ou documentation.
 
-Identifie :
-1. Le rôle ou la responsabilité de ce code
-2. Les patterns ou décisions techniques visibles
-3. Le problème qu'il résout (pas comment il le fait)
+@tag Le rôle ou la responsabilité de ce code (3-6 mots)
+@tag Un pattern ou décision technique visible
+@tag Le problème qu'il résout (pas comment il le fait)
+@resume Rôle et intention de ce code en une phrase.
 
-Format de réponse :
-tags: expression 1, expression 2, expression 3
-resume: Rôle et intention de ce code en une phrase.
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
 
 Fichier : %s
 Section : %s
 
 Contenu :
-%s
-
-tags:`, filePath, sectionLabel, content)
+%s`, filePath, sectionLabel, content)
 }
 
 func parseJardinierResponse(raw string) (tags []string, summary string) {
-	lines := strings.Split(strings.TrimSpace(raw), "\n")
-	for _, line := range lines {
+	for _, line := range strings.Split(raw, "\n") {
 		line = strings.TrimSpace(line)
-		// Nettoyer les marqueurs markdown (**bold**, *, -)
-		clean := strings.TrimLeft(line, "*•-·#")
-		clean = strings.TrimRight(clean, "*:")
-		clean = strings.TrimSpace(clean)
-		lower := strings.ToLower(clean)
-
 		switch {
-		case strings.HasPrefix(lower, "tags:"),
-			strings.HasPrefix(lower, "phrases nominales"),
-			strings.HasPrefix(lower, "mots-clés"),
-			strings.HasPrefix(lower, "tag:"):
-			v := clean
-			// Enlever le préfixe
-			for _, prefix := range []string{"tags:", "Tags:", "tag:", "Tag:",
-				"phrases nominales", "Phrases nominales", "Phrases Nominales",
-				"mots-clés", "Mots-clés", "mots clés", "Mots clés"} {
-				if strings.HasPrefix(strings.ToLower(v), strings.ToLower(prefix)) {
-					v = strings.TrimSpace(v[len(prefix):])
-					break
-				}
+		case strings.HasPrefix(line, "@tag "):
+			tag := strings.TrimSpace(line[5:])
+			tag = strings.Trim(tag, `"'.,;:!?`)
+			if len(tag) > 3 {
+				tags = append(tags, tag)
 			}
-			v = strings.TrimLeft(v, ":-•*·\"' ")
-			v = strings.Trim(v, `"'`)
-			parts := strings.Split(v, ",")
-			for _, p := range parts {
-				p = strings.TrimSpace(p)
-				p = strings.TrimLeft(p, "-•*·123456789. \"'")
-				p = strings.TrimSpace(p)
-				if p != "" && len(p) > 2 {
-					tags = append(tags, p)
-				}
-			}
-
-		case strings.HasPrefix(lower, "resume:") || strings.HasPrefix(lower, "résumé:"),
-			strings.HasPrefix(lower, "resume") || strings.HasPrefix(lower, "résumé"):
-			summary = clean
-			for _, prefix := range []string{"resume:", "Résumé:", "résumé:", "Resume:", "resume", "Résumé", "résumé"} {
-				if strings.HasPrefix(strings.ToLower(summary), strings.ToLower(prefix)) {
-					summary = strings.TrimSpace(summary[len(prefix):])
-					break
-				}
-			}
-			summary = strings.Trim(summary, `":' `)
+		case strings.HasPrefix(line, "@resume "):
+			summary = strings.TrimSpace(line[8:])
+			summary = strings.Trim(summary, `"'`)
 		}
 	}
 	return
