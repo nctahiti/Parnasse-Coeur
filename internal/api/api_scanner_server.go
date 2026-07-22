@@ -133,6 +133,8 @@ func (ss *ScannerServer) Start() error {
 	router.POST("/loupe/search/start", ss.loupeSearchStart)
 	router.POST("/loupe/search/explore", ss.loupeSearchExplore)
 	router.GET("/loupe/search/notebook", ss.loupeSearchNotebook)
+	router.GET("/loupe/search/list", ss.loupeSearchList)
+	router.POST("/loupe/search/annotate", ss.loupeSearchAnnotate)
 
 	log.Printf("[ScannerAPI] listening on :9999")
 	return router.Run(":9999")
@@ -1670,6 +1672,46 @@ func countUnexplored(hits []SearchHit) int {
 	n := 0
 	for _, h := range hits { if !h.Explored { n++ } }
 	return n
+}
+
+// loupeSearchList retourne le registre de toutes les sessions de recherche.
+func (ss *ScannerServer) loupeSearchList(c *gin.Context) {
+	var sessions []gin.H
+	for _, s := range searchSessions {
+		sessions = append(sessions, gin.H{
+			"id": s.ID, "query": s.Query,
+			"explored": len(s.Path), "total": len(s.Results),
+			"remaining": countUnexplored(s.Results),
+			"created": s.Created,
+		})
+	}
+	c.JSON(200, gin.H{"sessions": sessions, "count": len(sessions)})
+}
+
+// loupeSearchAnnotate permet à Geppetto d'annoter le carnet de recherche.
+func (ss *ScannerServer) loupeSearchAnnotate(c *gin.Context) {
+	var req struct {
+		Session string `json:"session"`
+		Note    string `json:"note"`    // annotation de Geppetto
+		Coords  string `json:"coords"`  // optionnel : position dans les résultats
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Session == "" {
+		c.JSON(400, gin.H{"error": "session et note requis"})
+		return
+	}
+	s, ok := searchSessions[req.Session]
+	if !ok {
+		c.JSON(404, gin.H{"error": "session introuvable"})
+		return
+	}
+
+	s.Notebook += fmt.Sprintf("\n[%s] %s", time.Now().Format("15:04"), req.Note)
+	if req.Coords != "" {
+		s.Notebook += fmt.Sprintf(" @%s", req.Coords)
+	}
+	s.Path = append(s.Path, SearchStep{Action: "annotate", Coords: req.Coords, Note: req.Note})
+
+	c.JSON(200, gin.H{"session": s.ID, "notebook": s.Notebook, "path_len": len(s.Path)})
 }
 
 // ── Utilitaires ──────────────────────────────────────────────────────────
