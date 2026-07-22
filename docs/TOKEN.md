@@ -165,7 +165,90 @@ Même principe en WiFi ou via ADB reverse pour le développement.
 - **Token de debug** : stacktrace, hypothèses, vérifications
 - **Persistance disque** : survie aux redémarrages du Scanner
 
-## 9. Licence & dépôt
+## 9. Prior Art
+
+### 9.1 RAG (Retrieval-Augmented Generation)
+
+**Lewis et al., 2020** — *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*
+
+Le RAG classique couple un retriever (BM25 ou dense) à un générateur LLM. Le Token d'Intention en hérite la brique d'embedding (Nomic 768d, cosine similarity) mais diverge sur trois points :
+
+| | RAG classique | Token d'Intention |
+|---|---|---|
+| **Index** | Global, partagé | Local, par token |
+| **Persistance** | Permanent | Éphémère (purge manuelle) |
+| **Contexte** | Dilué (milliers de documents) | Focalisé (~8-20 chunks) |
+| **Temps** | ~200ms (hybride) | ~5ms (cosine pure) |
+
+Le Token d'Intention ne remplace pas le RAG global — il l'affine. Le RAG trouve le point d'entrée, le Mini-RAG tisse le contexte local.
+
+### 9.2 Systèmes de mémoire pour agents
+
+**MemGPT** (Packer et al., 2023) — *MemGPT: Towards LLMs as Operating Systems*
+
+MemGPT introduit une mémoire hiérarchique (core + archivistique) avec pagination entre contexte principal et stockage externe. Le Token d'Intention partage l'idée d'une mémoire externe queryable, mais :
+
+- MemGPT **simule** un OS dans le prompt (pagination explicite par le LLM)
+- Le Token **délègue** à un processus séparé (Scanner, port 9999) — le LLM ne gère pas la mémoire, il l'interroge
+
+**Letta** (ex-MemGPT, 2024) ajoute la persistance des « agents » entre sessions. Le Token d'Intention va plus loin : non seulement il persiste, mais il **bifurque** — un token peut engendrer un autre token, formant une généalogie d'intentions.
+
+### 9.3 Context Windows & Prompt Caching
+
+**Anthropic** (2024) — *Prompt Caching* : met en cache les préfixes de prompt pour réduire la latence.  
+**Google Gemini** (2024) — *Context Caching* : stocke le contexte côté serveur.
+
+Ces approches optimisent le **chargement** du contexte. Le Token d'Intention optimise sa **structure** : au lieu de compresser le contexte existant, il ne charge que ce qui est pertinent pour l'intention en cours.
+
+> *Prompt caching dit : « rejoue plus vite le même film ». Le Token dit : « ne regarde que la scène qui t'intéresse ».*
+
+### 9.4 Vector Databases & Similarité locale
+
+**FAISS** (Johnson et al., 2019) — *Billion-scale similarity search with GPUs*  
+**Chroma** (2023) — *The AI-native open-source embedding database*
+
+Ces bases vectorielles sont conçues pour des millions de vecteurs. Le Mini-RAG du Token opère à l'échelle inverse : 2 à 20 vecteurs, cosine similarity native (math.Sqrt), zéro dépendance externe. C'est un **micro-index** — pas une base de données.
+
+Un parallèle : si FAISS est une bibliothèque municipale, le Mini-RAG est le carnet de notes que vous gardez dans votre poche pendant que vous explorez les rayons.
+
+### 9.5 Navigation structurelle & Loupe
+
+**Tree-sitter** (2018) — parsing incrémental pour la navigation de code.  
+**AST-grep** (2023) — recherche structurelle dans le code source.
+
+La **Loupe** Parnasse applique cette idée aux formats documentaires : JSON structuré, Markdown, texte brut. Elle construit un squelette (champs, types, comptes) puis permet l'extraction par **coordonnées de balises** (`@question[3:7]`). Là où Tree-sitter navigue dans l'AST du code, la Loupe navigue dans l'AST du document.
+
+### 9.6 Mini-langage de balisage
+
+**@tag / @resume** — Le Jardinier Parnasse utilise un mini-langage à deux directives pour structurer la sortie des LLM. Ce n'est pas un format (JSON, YAML) mais un **contrat d'obéissance** : le LLM doit produire `@tag mot-clé` et `@resume phrase`. La simplicité radicale (parser 15 lignes) garantit la robustesse face aux variations de température.
+
+Comparaison : les schémas JSON contraignent la forme mais explosent en complexité. Le balisage `@` contraint l'intention — le LLM est libre dans le contenu, strict dans la structure.
+
+### 9.7 Synthèse
+
+Le Token d'Intention se situe à l'intersection de quatre courants :
+
+```
+Mémoire agent (MemGPT)
+    │
+    ├── Token d'Intention ──┬── Mini-RAG local (≠ FAISS)
+    │                       │
+    │                       ├── Balisage @tag (≠ JSON Schema)
+    │                       │
+    │                       ├── Loupe structurelle (≠ grep)
+    │                       │
+    │                       └── Bifurcation (≠ prompt caching)
+    │
+RAG classique (Lewis)
+```
+
+Aucun de ces systèmes ne combine les quatre propriétés simultanément :
+1. **Contexte compressé portable** (~200 tokens)
+2. **Mémoire vectorielle locale** (2-20 vecteurs, 5ms)
+3. **Bifurcation d'intention** (un token engendre l'autre)
+4. **Purge manuelle** (l'utilisateur contrôle la durée de vie)
+
+## 10. Licence & dépôt
 
 MIT — [`nctahiti/Parnasse-Coeur`](https://github.com/nctahiti/Parnasse-Coeur)
 
