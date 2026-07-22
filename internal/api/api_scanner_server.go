@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -128,6 +129,10 @@ func (ss *ScannerServer) Start() error {
 	// 🔍 Loupe Session — token de navigation avec mémoire
 	router.POST("/loupe/session", ss.loupeSession)
 	router.POST("/loupe/session/jump", ss.loupeSessionJump)
+	// 🔍 Search Session — token de recherche avec carnet de navigation
+	router.POST("/loupe/search/start", ss.loupeSearchStart)
+	router.POST("/loupe/search/explore", ss.loupeSearchExplore)
+	router.GET("/loupe/search/notebook", ss.loupeSearchNotebook)
 
 	log.Printf("[ScannerAPI] listening on :9999")
 	return router.Run(":9999")
@@ -1382,7 +1387,35 @@ type LoupeSession struct {
 	Created  int64  `json:"created"`
 }
 
+// SearchSession — token de recherche avec carnet de navigation
+type SearchSession struct {
+	ID       string              `json:"id"`
+	Query    string              `json:"query"`
+	Results  []SearchHit         `json:"results"`
+	Path     []SearchStep        `json:"path"`     // trajet de navigation
+	Notebook string              `json:"notebook"` // carnet accumulé
+	Position int                 `json:"position"` // index courant dans results
+	Created  int64               `json:"created"`
+}
+
+type SearchHit struct {
+	Index      int     `json:"index"`
+	NoteID     string  `json:"note_id"`
+	Title      string  `json:"title"`
+	Chunk      string  `json:"chunk"`
+	Score      float64 `json:"score"`
+	Library    string  `json:"library"`
+	Explored   bool    `json:"explored"`
+}
+
+type SearchStep struct {
+	Action string `json:"action"` // "explore", "scope", "jump", "annotate"
+	Coords string `json:"coords"`
+	Note   string `json:"note,omitempty"` // annotation Geppetto
+}
+
 var loupeSessions = make(map[string]*LoupeSession)
+var searchSessions = make(map[string]*SearchSession)
 
 // loupeSession crée ou restaure un token de session Loupe.
 func (ss *ScannerServer) loupeSession(c *gin.Context) {
@@ -1536,6 +1569,107 @@ func loupeQueryFile(path string, coordsStr string) gin.H {
 		"coords": coordsStr,
 		"zones":  result,
 	}
+}
+
+// ── Search Session — recherche sémantique + Loupe + carnet ──────────────
+
+// loupeSearchStart crée un token de recherche avec résultats RAG.
+func (ss *ScannerServer) loupeSearchStart(c *gin.Context) {
+	var req struct {
+		Query     string `json:"query"`
+		LibraryID string `json:"library_id"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Query == "" {
+		c.JSON(400, gin.H{"error": "query requis"})
+		return
+	}
+
+	ragURL := "http://localhost:8000/api/rag/search"
+	ragBody := fmt.Sprintf(`{"query":"%s","top_k":10}`, req.Query)
+	resp, err := http.Post(ragURL, "application/json", strings.NewReader(ragBody))
+	
+	id := fmt.Sprintf("search_%d", len(searchSessions)+1)
+	var hits []SearchHit
+
+	if err == nil {
+		defer resp.Body.Close()
+		var ragResult struct {
+			Results []struct {
+				NoteID      string  `json:"note_id"`
+				Title       string  `json:"title"`
+				Chunk       string  `json:"chunk"`
+				Score       float64 `json:"score"`
+				LibraryName string  `json:"library_name"`
+			} `json:"results"`
+		}
+		json.NewDecoder(resp.Body).Decode(&ragResult)
+		for i, r := range ragResult.Results {
+			hits = append(hits, SearchHit{
+				Index: i, NoteID: r.NoteID, Title: r.Title,
+				Chunk: truncateStr(r.Chunk, 200), Score: r.Score, Library: r.LibraryName,
+			})
+		}
+	}
+
+	s := &SearchSession{
+		ID: id, Query: req.Query, Results: hits,
+		Position: -1, Created: time.Now().Unix(),
+	}
+	searchSessions[id] = s
+	c.JSON(201, s)
+}
+
+// loupeSearchExplore marque un résultat comme exploré et navigue via Loupe.
+func (ss *ScannerServer) loupeSearchExplore(c *gin.Context) {
+	var req struct {
+		Session string `json:"session"`
+		Index   int    `json:"index"`
+		Path    string `json:"path"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": "session et index requis"})
+		return
+	}
+	s, ok := searchSessions[req.Session]
+	if !ok || req.Index < 0 || req.Index >= len(s.Results) {
+		c.JSON(404, gin.H{"error": "session ou index invalide"})
+		return
+	}
+
+	s.Results[req.Index].Explored = true
+	s.Position = req.Index
+	s.Path = append(s.Path, SearchStep{Action: "explore", Coords: fmt.Sprintf("result[%d]", req.Index)})
+
+	coords := c.Query("coords")
+	if coords != "" && req.Path != "" {
+		result := loupeQueryFile(req.Path, coords)
+		result["session"] = s.ID
+		result["position"] = s.Position
+		c.JSON(200, result)
+		return
+	}
+	c.JSON(200, gin.H{"session": s.ID, "position": s.Position, "remaining": countUnexplored(s.Results)})
+}
+
+// loupeSearchNotebook retourne le carnet de navigation.
+func (ss *ScannerServer) loupeSearchNotebook(c *gin.Context) {
+	s, ok := searchSessions[c.Query("session")]
+	if !ok {
+		c.JSON(404, gin.H{"error": "session introuvable"})
+		return
+	}
+	var explored []SearchHit
+	for _, h := range s.Results {
+		if h.Explored { explored = append(explored, h) }
+	}
+	c.JSON(200, gin.H{"session": s.ID, "query": s.Query, "path": s.Path,
+		"explored": len(explored), "total": len(s.Results), "remaining": countUnexplored(s.Results)})
+}
+
+func countUnexplored(hits []SearchHit) int {
+	n := 0
+	for _, h := range hits { if !h.Explored { n++ } }
+	return n
 }
 
 // ── Utilitaires ──────────────────────────────────────────────────────────
