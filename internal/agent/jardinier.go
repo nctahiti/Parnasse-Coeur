@@ -612,8 +612,7 @@ func splitSections(content string) []section {
 // ── Enrichissement avec découpage et prompt unique ─────────────────────────
 
 // enrich demande au LLM des tags + résumé en un seul appel.
-// Si la note est longue (> maxSectionChars), elle est découpée par sections
-// et chaque section est traitée indépendamment.
+// Si la note est au format Clio (@question / @reponse), ne tagge que le dialogue.
 func (j *Jardinier) enrich(job EnrichJob) {
 	// ── 0. Recharger les tags actuels depuis le disque ────────────────────────
 	if notes, err := j.storage.ListNotes(job.LibraryID, job.EtagereID, job.BlocID); err == nil {
@@ -629,8 +628,19 @@ func (j *Jardinier) enrich(job EnrichJob) {
 		return
 	}
 
+	// Détection format Clio : ne garder que @question + @reponse pour le LLM
+	isClio := strings.HasPrefix(strings.TrimSpace(job.Content), "@question")
+	content := job.Content
+	if isClio {
+		content = filterClioContent(job.Content)
+		if strings.TrimSpace(content) == "" {
+			log.Printf("[Jardinier] note %s — chronique sans dialogue, skip", job.NoteID[:8])
+			return
+		}
+	}
+
 	settings := j.settings()
-	sections := splitSections(job.Content)
+	sections := splitSections(content)
 
 	var allTags []string
 	var allSummaries []string
@@ -647,8 +657,13 @@ func (j *Jardinier) enrich(job EnrichJob) {
 				job.NoteID[:8], idx+1, len(sections), secTitle)
 		}
 
-		// ── 1. Construire le prompt (tags + résumé en un appel) ─────────────
-		prompt := j.buildTagPrompt(sectionLabel, sec.Content, job.Tags)
+		// ── 1. Prompt adapté au format ────────────────────────────────────
+		var prompt string
+		if isClio {
+			prompt = j.buildClioPrompt(sectionLabel, sec.Content, job.Tags)
+		} else {
+			prompt = j.buildTagPrompt(sectionLabel, sec.Content, job.Tags)
+		}
 
 		// ── 2. Appeler le LLM ───────────────────────────────────────────────
 		raw, err := j.provider.Generate(prompt, settings)
@@ -792,6 +807,52 @@ Pas d'autre texte. Pas de commentaire.
 Titre : %s%s
 
 Texte :
+%s`, sectionLabel, et, content)
+}
+
+// filterClioContent extrait uniquement @question et @reponse d'une chronique.
+// Les @exploration / 🍞 (tours de boucle techniques) sont exclus du taggage.
+func filterClioContent(content string) string {
+	var out strings.Builder
+	for _, line := range strings.Split(content, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "@question ") || strings.HasPrefix(trimmed, "@reponse ") {
+			out.WriteString(line)
+			out.WriteByte('\n')
+		}
+	}
+	return out.String()
+}
+
+// buildClioPrompt construit le prompt pour une chronique (dialogue).
+// Ne tagge que l'intention (@question) et la réponse (@reponse).
+func (j *Jardinier) buildClioPrompt(sectionLabel, content string, existingTags []string) string {
+	if len(content) > maxSectionChars {
+		content = content[:maxSectionChars] + "…"
+	}
+
+	et := ""
+	if len(existingTags) > 0 {
+		et = fmt.Sprintf("\nTags existants (à compléter, ne pas répéter) : %s", strings.Join(existingTags, ", "))
+	}
+
+	return fmt.Sprintf(`Voici une chronique — un échange de discussion.
+
+L'@question exprime l'intention de Nicolas.
+Le @reponse est la réponse apportée.
+
+Tagge l'intention et la réponse :
+
+@tag Un concept clé ou une tension exprimée (3-6 mots)
+@tag Un autre concept
+@tag Encore un autre
+@resume L'essence de l'échange en une phrase (max 300 caractères)
+
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
+
+Titre : %s%s
+
 %s`, sectionLabel, et, content)
 }
 
