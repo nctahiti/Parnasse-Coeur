@@ -135,6 +135,8 @@ func (ss *ScannerServer) Start() error {
 	router.GET("/loupe/search/notebook", ss.loupeSearchNotebook)
 	router.GET("/loupe/search/list", ss.loupeSearchList)
 	router.POST("/loupe/search/annotate", ss.loupeSearchAnnotate)
+	router.POST("/loupe/search/query", ss.loupeSearchQuery)
+	router.POST("/loupe/search/purge", ss.loupeSearchPurge)
 
 	log.Printf("[ScannerAPI] listening on :9999")
 	return router.Run(":9999")
@@ -1391,13 +1393,21 @@ type LoupeSession struct {
 
 // SearchSession — token de recherche avec carnet de navigation
 type SearchSession struct {
-	ID       string              `json:"id"`
-	Query    string              `json:"query"`
-	Results  []SearchHit         `json:"results"`
-	Path     []SearchStep        `json:"path"`     // trajet de navigation
-	Notebook string              `json:"notebook"` // carnet accumulé
-	Position int                 `json:"position"` // index courant dans results
-	Created  int64               `json:"created"`
+	ID          string              `json:"id"`
+	Query       string              `json:"query"`
+	Results     []SearchHit         `json:"results"`
+	Path        []SearchStep        `json:"path"`
+	Notebook    string              `json:"notebook"`
+	Position    int                 `json:"position"`
+	VectorCache []CachedVector      `json:"vector_cache,omitempty"` // 🆕 mini-RAG local
+	Created     int64               `json:"created"`
+}
+
+type CachedVector struct {
+	Chunk     string    `json:"chunk"`
+	Embedding []float32 `json:"embedding"`
+	Source    string    `json:"source"`   // "result[0]" ou "loupe:@question[3]"
+	Score     float64   `json:"score"`    // score cosinus de la dernière query
 }
 
 type SearchHit struct {
@@ -1576,17 +1586,23 @@ func loupeQueryFile(path string, coordsStr string) gin.H {
 // ── Search Session — recherche sémantique + Loupe + carnet ──────────────
 
 // loupeSearchStart crée un token de recherche avec résultats RAG.
+// Accepte rag_url optionnel pour pointer vers un autre Cœur (bridge inter-Cœurs).
 func (ss *ScannerServer) loupeSearchStart(c *gin.Context) {
 	var req struct {
 		Query     string `json:"query"`
 		LibraryID string `json:"library_id"`
+		RAGURL    string `json:"rag_url"` // optionnel : ex "http://192.168.1.37:8000"
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.Query == "" {
 		c.JSON(400, gin.H{"error": "query requis"})
 		return
 	}
 
-	ragURL := "http://localhost:8000/api/rag/search"
+	ragBase := req.RAGURL
+	if ragBase == "" {
+		ragBase = "http://localhost:8000"
+	}
+	ragURL := fmt.Sprintf("%s/api/rag/search", ragBase)
 	ragBody := fmt.Sprintf(`{"query":"%s","top_k":10}`, req.Query)
 	resp, err := http.Post(ragURL, "application/json", strings.NewReader(ragBody))
 	
@@ -1641,6 +1657,20 @@ func (ss *ScannerServer) loupeSearchExplore(c *gin.Context) {
 	s.Results[req.Index].Explored = true
 	s.Position = req.Index
 	s.Path = append(s.Path, SearchStep{Action: "explore", Coords: fmt.Sprintf("result[%d]", req.Index)})
+
+	// 🆕 Mini-RAG : embeder automatiquement le chunk exploré
+	hit := s.Results[req.Index]
+	if hit.Chunk != "" {
+		go func() {
+			vec, err := embedText(hit.Chunk)
+			if err == nil {
+				s.VectorCache = append(s.VectorCache, CachedVector{
+					Chunk: hit.Chunk, Embedding: vec,
+					Source: fmt.Sprintf("result[%d]", req.Index),
+				})
+			}
+		}()
+	}
 
 	coords := c.Query("coords")
 	if coords != "" && req.Path != "" {
@@ -1712,6 +1742,115 @@ func (ss *ScannerServer) loupeSearchAnnotate(c *gin.Context) {
 	s.Path = append(s.Path, SearchStep{Action: "annotate", Coords: req.Coords, Note: req.Note})
 
 	c.JSON(200, gin.H{"session": s.ID, "notebook": s.Notebook, "path_len": len(s.Path)})
+}
+
+// loupeSearchQuery cherche dans le cache vectoriel LOCAL du token.
+// Ne touche PAS le RAG global — contexte focalisé sur l'intention du token.
+func (ss *ScannerServer) loupeSearchQuery(c *gin.Context) {
+	var req struct {
+		Session string `json:"session"`
+		Query   string `json:"query"`
+		TopK    int    `json:"top_k"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Session == "" || req.Query == "" {
+		c.JSON(400, gin.H{"error": "session et query requis"})
+		return
+	}
+	s, ok := searchSessions[req.Session]
+	if !ok {
+		c.JSON(404, gin.H{"error": "session introuvable"})
+		return
+	}
+	if len(s.VectorCache) == 0 {
+		c.JSON(200, gin.H{"session": s.ID, "results": nil, "message": "cache vectoriel vide — explorer des résultats d'abord"})
+		return
+	}
+	if req.TopK <= 0 { req.TopK = 3 }
+
+	// Embedder la query via Ollama
+	queryVec, err := embedText(req.Query)
+	if err != nil {
+		c.JSON(500, gin.H{"error": "embedding échoué: " + err.Error()})
+		return
+	}
+
+	// Cosine similarity contre le cache local
+	type scored struct {
+		Idx   int
+		Score float64
+	}
+	var scores []scored
+	for i, cv := range s.VectorCache {
+		scores = append(scores, scored{i, cosineSimilarity(queryVec, cv.Embedding)})
+	}
+	sort.Slice(scores, func(i, j int) bool { return scores[i].Score > scores[j].Score })
+
+	var results []gin.H
+	for i := 0; i < req.TopK && i < len(scores); i++ {
+		cv := s.VectorCache[scores[i].Idx]
+		results = append(results, gin.H{
+			"chunk":  truncateStr(cv.Chunk, 200),
+			"source": cv.Source,
+			"score":  scores[i].Score,
+		})
+		// Mettre à jour le score dans le cache
+		s.VectorCache[scores[i].Idx].Score = scores[i].Score
+	}
+
+	c.JSON(200, gin.H{
+		"session":     s.ID,
+		"query":       req.Query,
+		"cache_size":  len(s.VectorCache),
+		"results":     results,
+	})
+}
+
+// loupeSearchPurge supprime un token et son cache vectoriel.
+func (ss *ScannerServer) loupeSearchPurge(c *gin.Context) {
+	var req struct {
+		Session string `json:"session"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Session == "" {
+		c.JSON(400, gin.H{"error": "session requis"})
+		return
+	}
+	_, ok := searchSessions[req.Session]
+	if !ok {
+		c.JSON(404, gin.H{"error": "session introuvable"})
+		return
+	}
+	delete(searchSessions, req.Session)
+	c.JSON(200, gin.H{"purged": req.Session, "remaining": len(searchSessions)})
+}
+
+// cosineSimilarity entre deux vecteurs normalisés.
+func cosineSimilarity(a, b []float32) float64 {
+	if len(a) != len(b) { return 0 }
+	var dot, normA, normB float64
+	for i := range a {
+		dot += float64(a[i]) * float64(b[i])
+		normA += float64(a[i]) * float64(a[i])
+		normB += float64(b[i]) * float64(b[i])
+	}
+	if normA == 0 || normB == 0 { return 0 }
+	return dot / (math.Sqrt(normA) * math.Sqrt(normB))
+}
+
+// embedText appelle Ollama pour vectoriser un texte.
+func embedText(text string) ([]float32, error) {
+	body := fmt.Sprintf(`{"model":"nomic-embed-text","input":%q}`, text)
+	req, _ := http.NewRequest("POST", "http://localhost:11434/api/embed", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil { return nil, err }
+	defer resp.Body.Close()
+
+	var result struct {
+		Embeddings [][]float32 `json:"embeddings"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil { return nil, err }
+	if len(result.Embeddings) == 0 { return nil, fmt.Errorf("embedding vide") }
+	return result.Embeddings[0], nil
 }
 
 // ── Utilitaires ──────────────────────────────────────────────────────────
