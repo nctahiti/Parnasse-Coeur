@@ -108,6 +108,12 @@ func (e *ParnasseExecutor) Execute(call ToolCall) ToolResult {
 		return e.loupeQueryTool(call)
 	case "loupe_content":
 		return e.loupeContentTool(call)
+	case "loupe_scope":
+		return e.loupeScopeTool(call)
+	case "loupe_session":
+		return e.loupeSessionTool(call)
+	case "loupe_jump":
+		return e.loupeJumpTool(call)
 	case "list_scanner":
 		return e.listScanner(call)
 	default:
@@ -1602,6 +1608,96 @@ func (e *ParnasseExecutor) loupeContentTool(call ToolCall) ToolResult {
 			"file": result.File,
 			"size": fmt.Sprintf("%d", result.Size),
 		},
+	}
+}
+
+// loupeScopeTool extrait une plage continue de balises.
+func (e *ParnasseExecutor) loupeScopeTool(call ToolCall) ToolResult {
+	path := call.Args["path"]
+	scope := call.Args["scope"]
+	if path == "" || scope == "" {
+		return errResult(call.Tool, "args path et scope requis (ex: scope=@question[3:7])")
+	}
+
+	resp, err := http.Get(fmt.Sprintf("http://localhost:9999/loupe/scope?path=%s&scope=%s",
+		url.QueryEscape(path), url.QueryEscape(scope)))
+	if err != nil {
+		return errResult(call.Tool, "scanner injoignable")
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	var result map[string]interface{}
+	json.Unmarshal(body, &result)
+	pretty, _ := json.MarshalIndent(result, "", "  ")
+
+	return ToolResult{
+		Tool:    call.Tool,
+		Success: true,
+		Output:  string(pretty),
+	}
+}
+
+// loupeSessionTool crée ou consulte une session Loupe.
+func (e *ParnasseExecutor) loupeSessionTool(call ToolCall) ToolResult {
+	action := call.Args["action"]
+	session := call.Args["session"]
+
+	var urlStr string
+	if action == "info" && session != "" {
+		urlStr = fmt.Sprintf("http://localhost:9999/loupe/session?action=info&session=%s", session)
+	} else {
+		urlStr = "http://localhost:9999/loupe/session?action=start"
+	}
+
+	resp, err := http.Get(urlStr)
+	if err != nil {
+		return errResult(call.Tool, "scanner injoignable")
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	var result map[string]interface{}
+	json.Unmarshal(body, &result)
+	pretty, _ := json.MarshalIndent(result, "", "  ")
+
+	return ToolResult{
+		Tool:    call.Tool,
+		Success: true,
+		Output:  fmt.Sprintf("🔍 Session Loupe:\n%s", string(pretty)),
+	}
+}
+
+// loupeJumpTool effectue un saut quantique dans une session Loupe.
+func (e *ParnasseExecutor) loupeJumpTool(call ToolCall) ToolResult {
+	session := call.Args["session"]
+	jump := call.Args["jump"]
+	if session == "" || jump == "" {
+		return errResult(call.Tool, "args session et jump requis (ex: jump=@question[3:7])")
+	}
+
+	body := map[string]string{"session": session, "jump": jump}
+	if path, ok := call.Args["path"]; ok && path != "" {
+		body["path"] = path
+	}
+	jsonBody, _ := json.Marshal(body)
+
+	resp, err := http.Post("http://localhost:9999/loupe/session/jump", "application/json",
+		bytes.NewReader(jsonBody))
+	if err != nil {
+		return errResult(call.Tool, "scanner injoignable")
+	}
+	defer resp.Body.Close()
+
+	respBody, _ := io.ReadAll(resp.Body)
+	var result map[string]interface{}
+	json.Unmarshal(respBody, &result)
+	pretty, _ := json.MarshalIndent(result, "", "  ")
+
+	return ToolResult{
+		Tool:    call.Tool,
+		Success: true,
+		Output:  fmt.Sprintf("🔍 Saut Loupe:\n%s", string(pretty)),
 	}
 }
 

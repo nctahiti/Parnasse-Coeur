@@ -123,6 +123,11 @@ func (ss *ScannerServer) Start() error {
 	router.GET("/loupe/query", ss.loupeQuery)
 	// 🔍 Loupe Content — contenu brut d'un fichier (tronqué)
 	router.GET("/loupe/content", ss.loupeContent)
+	// 🔍 Loupe Scope — périmètre par plage de balises (@question[3:7])
+	router.GET("/loupe/scope", ss.loupeScope)
+	// 🔍 Loupe Session — token de navigation avec mémoire
+	router.POST("/loupe/session", ss.loupeSession)
+	router.POST("/loupe/session/jump", ss.loupeSessionJump)
 
 	log.Printf("[ScannerAPI] listening on :9999")
 	return router.Run(":9999")
@@ -1366,6 +1371,171 @@ func truncateStr(s string, maxLen int) string {
 		return s[:maxLen] + "…"
 	}
 	return s
+}
+
+// ── Loupe Session — état de navigation ──────────────────────────────────
+
+type LoupeSession struct {
+	ID       string `json:"id"`
+	Path     string `json:"path"`
+	Position int    `json:"position"` // dernière balise @question lue
+	Created  int64  `json:"created"`
+}
+
+var loupeSessions = make(map[string]*LoupeSession)
+
+// loupeSession crée ou restaure un token de session Loupe.
+func (ss *ScannerServer) loupeSession(c *gin.Context) {
+	action := c.Query("action") // "start" | "info"
+	sessionID := c.Query("session")
+
+	if action == "info" && sessionID != "" {
+		s, ok := loupeSessions[sessionID]
+		if !ok {
+			c.JSON(404, gin.H{"error": "session introuvable"})
+			return
+		}
+		c.JSON(200, s)
+		return
+	}
+
+	// start : créer une nouvelle session
+	id := fmt.Sprintf("loupe_%d", len(loupeSessions)+1)
+	s := &LoupeSession{
+		ID:      id,
+		Created: time.Now().Unix(),
+	}
+	loupeSessions[id] = s
+	c.JSON(201, s)
+}
+
+// loupeSessionJump navigue dans une session par saut de balise.
+// Body: {"session": "loupe_1", "jump": "@question[3]"}
+func (ss *ScannerServer) loupeSessionJump(c *gin.Context) {
+	var req struct {
+		Session string `json:"session"`
+		Jump    string `json:"jump"`    // "@question[3]" ou "@question[3:7]"
+		Path    string `json:"path"`    // optionnel : change de fichier
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": "session et jump requis"})
+		return
+	}
+
+	s, ok := loupeSessions[req.Session]
+	if !ok {
+		c.JSON(404, gin.H{"error": "session introuvable"})
+		return
+	}
+
+	// Si path fourni → changer de fichier (saut inter-fichier)
+	if req.Path != "" {
+		s.Path = req.Path
+	}
+
+	if s.Path == "" {
+		c.JSON(400, gin.H{"error": "aucun fichier ouvert — utiliser loupe_session avec path"})
+		return
+	}
+
+	// Extraire la balise et les indices
+	coords := "@" + req.Jump // uniformiser le format
+	result := loupeQueryFile(s.Path, coords)
+	result["session"] = req.Session
+
+	// Mettre à jour la position
+	if zones, ok := result["zones"].(map[string][]string); ok {
+		for _, extraits := range zones {
+			s.Position += len(extraits)
+		}
+	}
+
+	c.JSON(200, result)
+}
+
+// loupeScope extrait une plage continue de balises.
+// GET /loupe/scope?path=...&scope=@question[3:7]
+func (ss *ScannerServer) loupeScope(c *gin.Context) {
+	path := c.Query("path")
+	scopeStr := c.Query("scope")
+	if path == "" || scopeStr == "" {
+		c.JSON(400, gin.H{"error": "path et scope requis (ex: scope=@question[3:7])"})
+		return
+	}
+	result := loupeQueryFile(path, scopeStr)
+	c.JSON(200, result)
+}
+
+// loupeQueryFile est la fonction interne partagée par loupeQuery, loupeScope, loupeSessionJump.
+func loupeQueryFile(path string, coordsStr string) gin.H {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return gin.H{"error": err.Error()}
+	}
+	if len(data) > 100*1024*1024 {
+		data = data[:100*1024*1024]
+	}
+
+	var raw interface{}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return gin.H{"error": "JSON invalide"}
+	}
+
+	type coord struct {
+		balise  string
+		indices []int // nil = tous
+	}
+	var coords []coord
+
+	for _, part := range strings.Split(coordsStr, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		baliseEnd := strings.Index(part, "[")
+		if baliseEnd < 0 {
+			continue
+		}
+		balise := strings.TrimPrefix(part[:baliseEnd], "@")
+		indicesStr := part[baliseEnd+1:]
+		indicesStr = strings.TrimSuffix(indicesStr, "]")
+
+		var indices []int
+		switch {
+		case indicesStr == "*":
+			indices = nil
+		case strings.Contains(indicesStr, ":"):
+			// Plage : "3:7" → indices 3,4,5,6,7
+			parts := strings.SplitN(indicesStr, ":", 2)
+			var start, end int
+			fmt.Sscanf(parts[0], "%d", &start)
+			fmt.Sscanf(parts[1], "%d", &end)
+			for i := start; i <= end; i++ {
+				indices = append(indices, i)
+			}
+		default:
+			for _, s := range strings.Split(indicesStr, ",") {
+				var n int
+				fmt.Sscanf(strings.TrimSpace(s), "%d", &n)
+				indices = append(indices, n)
+			}
+		}
+		coords = append(coords, coord{balise, indices})
+	}
+
+	result := make(map[string][]string)
+	for _, c := range coords {
+		extracted := extractByBalise(raw, c.balise, c.indices)
+		if len(extracted) > 0 {
+			result[c.balise] = extracted
+		}
+	}
+
+	return gin.H{
+		"file":   filepath.Base(path),
+		"coords": coordsStr,
+		"zones":  result,
+	}
 }
 
 // ── Utilitaires ──────────────────────────────────────────────────────────

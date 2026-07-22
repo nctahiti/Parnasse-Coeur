@@ -240,6 +240,24 @@ func AllTools() []Tool {
 			Description: "Lire le contenu brut d'un fichier (tronqué à 64 Ko). Pour les gros fichiers, préférer loupe() puis loupe_query().",
 			ArgsSchema:  "\u2605 path=\"string\"",
 		},
+		{
+			Name:        "loupe_scope",
+			Family:      "scanner",
+			Description: "Extraire une PLAGE continue de balises. Format scope: @question[3:7] (questions 3 à 7). Plus efficace que loupe_query pour les séquences. Combine avec loupe_session pour garder la position.",
+			ArgsSchema:  "\u2605 path=\"string\" \u2605 scope=\"string\"",
+		},
+		{
+			Name:        "loupe_session",
+			Family:      "scanner",
+			Description: "Créer un token de session Loupe qui garde la mémoire de position. Utiliser 'start' pour créer, 'info' pour consulter. La session permet les sauts quantiques (loupe_jump) entre fichiers.",
+			ArgsSchema:  "\u2605 action=\"string\" ○ session=\"string\"",
+		},
+		{
+			Name:        "loupe_jump",
+			Family:      "scanner",
+			Description: "Saut quantique dans une session Loupe : naviguer par balise (@question[3]) ou plage (@question[3:7]). Optionnel: path= pour changer de fichier (saut inter-fichier). Nécessite une session active.",
+			ArgsSchema:  "\u2605 session=\"string\" \u2605 jump=\"string\" ○ path=\"string\"",
+		},
 
 		// Read
 		{
