@@ -1,5 +1,13 @@
 # 🧵 Token d'Intention
 
+> *Le token est l'atome — indivisible si le sens doit être conservé.*
+>
+> *La projection dans la pensée d'un adressage conceptuel.*
+>
+> *Le token et l'intention matérialisés par un index bidirectionnel.*
+
+---
+
 > *Un token n'est pas un prompt. C'est un fil d'Ariane. Il porte l'intention, la mémoire vectorielle, et le chemin parcouru. L'agent ne recharge plus le monde à chaque tour — il reprend le fil là où il l'a laissé.*
 
 ## 1. Le problème
