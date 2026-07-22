@@ -119,6 +119,10 @@ func (ss *ScannerServer) Start() error {
 
 	// 🔍 Loupe — inspection structurelle de fichier
 	router.GET("/loupe", ss.loupe)
+	// 🔍 Loupe Query — extraction par coordonnées de balises
+	router.GET("/loupe/query", ss.loupeQuery)
+	// 🔍 Loupe Content — contenu brut d'un fichier (tronqué)
+	router.GET("/loupe/content", ss.loupeContent)
 
 	log.Printf("[ScannerAPI] listening on :9999")
 	return router.Run(":9999")
@@ -1151,6 +1155,217 @@ func (ss *ScannerServer) loupeText(path string, result *LoupeResult) {
 			result.Stats.CodeRatio = float64(codeLines) / float64(result.Stats.Lines)
 		}
 	}
+}
+
+// ── Loupe Query — extraction par balise ─────────────────────────────────
+
+// loupeContent retourne le contenu brut d'un fichier (tronqué à 64 Ko).
+func (ss *ScannerServer) loupeContent(c *gin.Context) {
+	path := c.Query("path")
+	if path == "" {
+		c.JSON(400, gin.H{"error": "paramètre 'path' requis"})
+		return
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		c.JSON(404, gin.H{"error": err.Error()})
+		return
+	}
+	limit := len(data)
+	if limit > 64*1024 {
+		limit = 64 * 1024
+	}
+	c.JSON(200, gin.H{
+		"file":    filepath.Base(path),
+		"size":    len(data),
+		"content": string(data[:limit]),
+		"truncated": len(data) > 64*1024,
+	})
+}
+
+// loupeQuery extrait des zones ciblées d'un fichier par coordonnées de balises.
+// Format coords: "@question[0,3,7],@reponse[0]" → retourne le contenu de ces zones.
+// Supporte les balises sémantiques pour les exports Claude JSON.
+func (ss *ScannerServer) loupeQuery(c *gin.Context) {
+	path := c.Query("path")
+	coordsStr := c.Query("coords")
+	if path == "" || coordsStr == "" {
+		c.JSON(400, gin.H{"error": "paramètres 'path' et 'coords' requis"})
+		return
+	}
+
+	ext := strings.ToLower(filepath.Ext(path))
+	if ext != ".json" {
+		c.JSON(400, gin.H{"error": "loupe/query supporte uniquement les fichiers JSON pour le moment"})
+		return
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		c.JSON(404, gin.H{"error": err.Error()})
+		return
+	}
+	if len(data) > 100*1024*1024 {
+		data = data[:100*1024*1024]
+	}
+
+	var raw interface{}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		c.JSON(400, gin.H{"error": "JSON invalide: " + err.Error()})
+		return
+	}
+
+	// Parser les coordonnées : "@question[0,3,7],@reponse[0]"
+	type coord struct {
+		balise  string
+		indices []int
+	}
+	var coords []coord
+	for _, part := range strings.Split(coordsStr, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		// Format: "@question[0,3,7]" ou "@question[*]"
+		baliseEnd := strings.Index(part, "[")
+		if baliseEnd < 0 {
+			continue
+		}
+		balise := strings.TrimPrefix(part[:baliseEnd], "@")
+		indicesStr := part[baliseEnd+1:]
+		indicesStr = strings.TrimSuffix(indicesStr, "]")
+
+		var indices []int
+		if indicesStr == "*" {
+			indices = nil // nil = tous
+		} else {
+			for _, s := range strings.Split(indicesStr, ",") {
+				if idx, err := fmt.Sscanf(strings.TrimSpace(s), "%d", new(int)); err == nil && idx == 1 {
+					var n int
+					fmt.Sscanf(strings.TrimSpace(s), "%d", &n)
+					indices = append(indices, n)
+				}
+			}
+		}
+		coords = append(coords, coord{balise, indices})
+	}
+
+	// Extraire le contenu par balise
+	result := make(map[string][]string)
+	for _, c := range coords {
+		extracted := extractByBalise(raw, c.balise, c.indices)
+		if len(extracted) > 0 {
+			result[c.balise] = extracted
+		}
+	}
+
+	c.JSON(200, gin.H{
+		"file":   filepath.Base(path),
+		"coords": coordsStr,
+		"zones":  result,
+	})
+}
+
+// extractByBalise extrait du contenu d'un JSON Claude par balise sémantique.
+// Balises reconnues : question, reponse, exploration, tool_use, thinking
+func extractByBalise(raw interface{}, balise string, indices []int) []string {
+	list, ok := raw.([]interface{})
+	if !ok {
+		return nil
+	}
+
+	var results []string
+	itemIdx := 0
+
+	for _, item := range list {
+		conv, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		messages, _ := conv["chat_messages"].([]interface{})
+		if messages == nil {
+			continue
+		}
+
+		for _, msg := range messages {
+			m, ok := msg.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			sender, _ := m["sender"].(string)
+			content, _ := m["content"].([]interface{})
+
+			switch balise {
+			case "question":
+				if sender == "human" {
+					if indices == nil || containsInt(indices, itemIdx) {
+						text, _ := m["text"].(string)
+						if text != "" {
+							results = append(results, truncateStr(text, 500))
+						}
+					}
+					itemIdx++
+				}
+			case "reponse":
+				if sender == "assistant" {
+					if indices == nil || containsInt(indices, itemIdx) {
+						var sb strings.Builder
+						for _, block := range content {
+							b, _ := block.(map[string]interface{})
+							if t, _ := b["type"].(string); t == "text" {
+								sb.WriteString(b["text"].(string))
+								sb.WriteString("\n")
+							}
+						}
+						results = append(results, truncateStr(sb.String(), 1000))
+					}
+					itemIdx++
+				}
+			case "exploration", "tool_use":
+				for _, block := range content {
+					b, _ := block.(map[string]interface{})
+					if t, _ := b["type"].(string); t == "tool_use" {
+						if indices == nil || containsInt(indices, itemIdx) {
+							name, _ := b["name"].(string)
+							input, _ := b["input"].(map[string]interface{})
+							inputStr := fmt.Sprintf("%v", input)
+							results = append(results, fmt.Sprintf("%s: %s", name, truncateStr(inputStr, 200)))
+						}
+						itemIdx++
+					}
+				}
+			case "thinking":
+				for _, block := range content {
+					b, _ := block.(map[string]interface{})
+					if t, _ := b["type"].(string); t == "thinking" {
+						if indices == nil || containsInt(indices, itemIdx) {
+							text, _ := b["text"].(string)
+							results = append(results, truncateStr(text, 500))
+						}
+						itemIdx++
+					}
+				}
+			}
+		}
+	}
+	return results
+}
+
+func containsInt(slice []int, val int) bool {
+	for _, v := range slice {
+		if v == val {
+			return true
+		}
+	}
+	return false
+}
+
+func truncateStr(s string, maxLen int) string {
+	s = strings.TrimSpace(s)
+	if len(s) > maxLen {
+		return s[:maxLen] + "…"
+	}
+	return s
 }
 
 // ── Utilitaires ──────────────────────────────────────────────────────────
