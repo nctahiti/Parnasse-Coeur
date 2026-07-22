@@ -16,6 +16,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -103,6 +104,10 @@ func (e *ParnasseExecutor) Execute(call ToolCall) ToolResult {
 		return e.chargerSkillTool(call)
 	case "loupe":
 		return e.loupeTool(call)
+	case "loupe_query":
+		return e.loupeQueryTool(call)
+	case "loupe_content":
+		return e.loupeContentTool(call)
 	case "list_scanner":
 		return e.listScanner(call)
 	default:
@@ -1504,6 +1509,98 @@ func (e *ParnasseExecutor) loupeTool(call ToolCall) ToolResult {
 		Data: map[string]string{
 			"file": loupeResult.File,
 			"type": loupeResult.Type,
+		},
+	}
+}
+
+// loupeQueryTool appelle le scanner pour extraire des zones par coordonnées de balises.
+func (e *ParnasseExecutor) loupeQueryTool(call ToolCall) ToolResult {
+	path := call.Args["path"]
+	coords := call.Args["coords"]
+	if path == "" || coords == "" {
+		return errResult(call.Tool, "args path et coords requis (ex: coords=@question[0,3],@reponse[0])")
+	}
+
+	resp, err := http.Get(fmt.Sprintf("http://localhost:9999/loupe/query?path=%s&coords=%s",
+		url.QueryEscape(path), url.QueryEscape(coords)))
+	if err != nil {
+		return errResult(call.Tool, "scanner injoignable: "+err.Error())
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 {
+		body, _ := io.ReadAll(resp.Body)
+		return errResult(call.Tool, fmt.Sprintf("loupe/query erreur %d: %s", resp.StatusCode, string(body)))
+	}
+
+	var result struct {
+		File   string              `json:"file"`
+		Coords string              `json:"coords"`
+		Zones  map[string][]string `json:"zones"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return errResult(call.Tool, "réponse loupe/query invalide: "+err.Error())
+	}
+
+	var sb strings.Builder
+	sb.WriteString(fmt.Sprintf("🔍 Loupe Query — %s\n", result.File))
+	for balise, extraits := range result.Zones {
+		sb.WriteString(fmt.Sprintf("\n── @%s (%d zones) ──\n", balise, len(extraits)))
+		for i, text := range extraits {
+			if i >= 5 {
+				sb.WriteString(fmt.Sprintf("  ... et %d autres\n", len(extraits)-5))
+				break
+			}
+			sb.WriteString(fmt.Sprintf("  [%d] %s\n", i, text))
+		}
+	}
+
+	return ToolResult{
+		Tool:    call.Tool,
+		Success: true,
+		Output:  sb.String(),
+		Data: map[string]string{
+			"file":   result.File,
+			"coords": coords,
+		},
+	}
+}
+
+// loupeContentTool appelle le scanner pour lire le contenu brut d'un fichier.
+func (e *ParnasseExecutor) loupeContentTool(call ToolCall) ToolResult {
+	path := call.Args["path"]
+	if path == "" {
+		return errResult(call.Tool, "arg path requis")
+	}
+
+	resp, err := http.Get("http://localhost:9999/loupe/content?path=" + url.QueryEscape(path))
+	if err != nil {
+		return errResult(call.Tool, "scanner injoignable: "+err.Error())
+	}
+	defer resp.Body.Close()
+
+	var result struct {
+		File      string `json:"file"`
+		Size      int    `json:"size"`
+		Content   string `json:"content"`
+		Truncated bool   `json:"truncated"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return errResult(call.Tool, "réponse loupe/content invalide: "+err.Error())
+	}
+
+	output := result.Content
+	if result.Truncated {
+		output += fmt.Sprintf("\n\n[... tronqué à 64 Ko sur %d octets ...]", result.Size)
+	}
+
+	return ToolResult{
+		Tool:    call.Tool,
+		Success: true,
+		Output:  output,
+		Data: map[string]string{
+			"file": result.File,
+			"size": fmt.Sprintf("%d", result.Size),
 		},
 	}
 }

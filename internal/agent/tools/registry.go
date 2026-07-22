@@ -228,6 +228,18 @@ func AllTools() []Tool {
 			Description: "Inspecter la structure d'un fichier (squelette + stats). Utile pour comprendre la forme d'un fichier avant de l'importer.",
 			ArgsSchema:  "\u2605 path=\"string\"",
 		},
+		{
+			Name:        "loupe_query",
+			Family:      "scanner",
+			Description: "Extraire des zones ciblées d'un fichier JSON par coordonnées de balises. Format coords: @question[0,3],@reponse[0]. Balises: question, reponse, exploration, thinking. À utiliser APRÈS loupe() pour cibler les zones intéressantes.",
+			ArgsSchema:  "\u2605 path=\"string\" \u2605 coords=\"string\"",
+		},
+		{
+			Name:        "loupe_content",
+			Family:      "scanner",
+			Description: "Lire le contenu brut d'un fichier (tronqué à 64 Ko). Pour les gros fichiers, préférer loupe() puis loupe_query().",
+			ArgsSchema:  "\u2605 path=\"string\"",
+		},
 
 		// Read
 		{
