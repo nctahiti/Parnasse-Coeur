@@ -868,34 +868,26 @@ func (j *Jardinier) enrich(job EnrichJob) {
 	j.checkResonance(job)
 }
 
-// buildTagPrompt construit le prompt tags + résumé en un seul appel.
-// Tags : phrases nominales de 3-6 mots (concrètes, pas de catégories larges).
-// Résumé : une phrase (max 300 chars) du concept central.
+// buildTagPrompt construit le prompt tags + résumé.
+// Format minimal : tag1, tag2, tag3 || résumé
+// Le LLM n'a qu'à lister des intentions, séparées par des virgules, puis un résumé après ||.
 func (j *Jardinier) buildTagPrompt(sectionLabel, content string, existingTags []string) string {
-	// Tronquer si nécessaire (le découpage en sections fait l'essentiel)
 	if len(content) > maxSectionChars {
 		content = content[:maxSectionChars] + "…"
 	}
 
 	et := ""
 	if len(existingTags) > 0 {
-		et = fmt.Sprintf("\nTags existants (à compléter, ne pas répéter) : %s", strings.Join(existingTags, ", "))
+		et = fmt.Sprintf("\nDéjà nommé (ne pas répéter) : %s", strings.Join(existingTags, ", "))
 	}
 
-	return fmt.Sprintf(`À partir de la note suivante, produis :
+	return fmt.Sprintf(`Circonscris cette note en trois intentions, de la plus précise à la plus générale, suivies d'un résumé.
 
-@tag Une phrase nominale de 3 à 6 mots (tension, processus, intention) circonscriptive au sujet abordé
-@tag Une autre phrase nominale
-@tag Encore une autre
-@resume Une phrase de résumé (max 300 caractères) couvrant l'espace sémantique
+Format EXACT: intention précise, tension sémantique, thème traversant || résumé en deux ou trois phrases
 
-Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
-Pas d'autre texte. Pas de commentaire.
+Rien d'autre.%s
 
-Titre : %s%s
-
-Texte :
-%s`, sectionLabel, et, content)
+%s`, et, content)
 }
 
 // filterClioContent extrait uniquement @question et @reponse d'une chronique.
@@ -921,27 +913,18 @@ func (j *Jardinier) buildClioPrompt(sectionLabel, content string, existingTags [
 
 	et := ""
 	if len(existingTags) > 0 {
-		et = fmt.Sprintf("\nTags existants (à compléter, ne pas répéter) : %s", strings.Join(existingTags, ", "))
+		et = fmt.Sprintf("\nDéjà nommé (ne pas répéter) : %s", strings.Join(existingTags, ", "))
 	}
 
-	return fmt.Sprintf(`Voici une chronique — un échange de discussion.
+	return fmt.Sprintf(`Voici un fil de discussion. L'intention exprimée et la réponse apportée forment un dialogue.
 
-L'@question exprime l'intention de Nicolas.
-Le @reponse est la réponse apportée.
+Circonscris l'échange en trois intentions, de la plus précise à la plus générale, suivies d'un résumé.
 
-Tagge l'intention et la réponse :
+Format EXACT: intention précise, tension du dialogue, thème traversant || résumé en deux ou trois phrases
 
-@tag Un concept clé ou une tension exprimée (3-6 mots)
-@tag Un autre concept
-@tag Encore un autre
-@resume L'essence de l'échange en une phrase (max 300 caractères)
+Rien d'autre.%s
 
-Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
-Pas d'autre texte. Pas de commentaire.
-
-Titre : %s%s
-
-%s`, sectionLabel, et, content)
+%s`, et, content)
 }
 
 // parseJardinierResponse extrait tags + résumé de la réponse LLM.
@@ -1061,20 +1044,95 @@ Contenu :
 }
 
 func parseJardinierResponse(raw string) (tags []string, summary string) {
+	// Stratégie : accepter le format natif de llama3.2/mistral
+	// Pattern: **Phrase nominale N :** texte ou *phrase nominale* : texte
+	// Ainsi que le format || et l'ancien @tag/@resume
+
+	cleaned := raw
+
+	// 1. Essayer le format || (nouveau prompt)
+	singleLine := strings.ReplaceAll(strings.ReplaceAll(cleaned, "\n", " "), "  ", " ")
+	if idx := strings.Index(singleLine, "||"); idx >= 0 {
+		left := strings.TrimSpace(singleLine[:idx])
+		summary = strings.TrimSpace(singleLine[idx+2:])
+		for _, t := range strings.Split(left, ",") {
+			t = strings.TrimSpace(t)
+			t = strings.Trim(t, `*"'.,;:!?- `)
+			if len(t) > 3 {
+				tags = append(tags, t)
+			}
+		}
+		if len(tags) > 0 && summary != "" {
+			return
+		}
+	}
+
+	// 2. Essayer le format natif llama3.2 : **Phrase nominale N :** texte
+	// Les tags sont souvent sur des lignes séparées après ":"
+	inTagSection := false
 	for _, line := range strings.Split(raw, "\n") {
 		line = strings.TrimSpace(line)
-		switch {
-		case strings.HasPrefix(line, "@tag "):
+		// Sauter uniquement les titres markdown purs, pas les intros qui contiennent "phrase nominale"
+		if strings.HasPrefix(line, "**") && !strings.Contains(strings.ToLower(line), "phrase") && !strings.Contains(strings.ToLower(line), "résumé") {
+			continue
+		}
+		// Sauter les lignes vides
+		if line == "" {
+			continue
+		}
+
+		// Capturer @tag ou @resume (fallback)
+		if strings.HasPrefix(line, "@tag ") {
 			tag := strings.TrimSpace(line[5:])
-			tag = strings.Trim(tag, `"'.,;:!?`)
+			tag = strings.Trim(tag, `"'.,;:!?*`)
 			if len(tag) > 3 {
 				tags = append(tags, tag)
 			}
-		case strings.HasPrefix(line, "@resume "):
+			continue
+		}
+		if strings.HasPrefix(line, "@resume ") {
 			summary = strings.TrimSpace(line[8:])
-			summary = strings.Trim(summary, `"'`)
+			summary = strings.Trim(summary, `"'*`)
+			continue
+		}
+
+		// Détecter début section tags
+		lower := strings.ToLower(line)
+		if strings.Contains(lower, "phrase nominale") || strings.Contains(lower, "intention") || strings.Contains(lower, "tag") {
+			inTagSection = true
+			// Si le tag est sur la même ligne après ":"
+			if idx := strings.Index(line, ":"); idx >= 0 {
+				after := strings.TrimSpace(line[idx+1:])
+				after = strings.Trim(after, `*"'.,;:!? `)
+				if len(after) > 3 {
+					tags = append(tags, after)
+				}
+			}
+			continue
+		}
+
+		// Détecter début section résumé
+		if strings.Contains(lower, "résumé") || strings.Contains(lower, "resume") {
+			inTagSection = false
+			if idx := strings.Index(line, ":"); idx >= 0 {
+				summary = strings.TrimSpace(line[idx+1:])
+				summary = strings.Trim(summary, `*"'`)
+			}
+			continue
+		}
+
+		// En mode capture tags : prendre les lignes qui commencent par * ou - ou chiffre
+		if inTagSection {
+			// Nettoyer les préfixes *, -, 1., etc.
+			tag := strings.TrimLeft(line, "*-•1234567890. )	")
+			tag = strings.TrimSpace(tag)
+			tag = strings.Trim(tag, `*"'.,;:!? `)
+			if len(tag) > 3 {
+				tags = append(tags, tag)
+			}
 		}
 	}
+
 	return
 }
 
