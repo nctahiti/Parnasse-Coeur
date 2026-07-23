@@ -221,8 +221,8 @@ func (j *Jardinier) hierarchyLoop() {
 	}
 }
 
-// enrichBloc lit tous les condensed_desc des notes du bloc, appelle le LLM,
-// puis sauvegarde les tags et le résumé du bloc dans Bloc.Tags / Bloc.Summary.
+// enrichBloc lit tous les condensed_desc des notes du bloc, choisit le régime
+// selon la respiration de la fenêtre, appelle le LLM, puis sauvegarde.
 func (j *Jardinier) enrichBloc(job hierarchyJob) {
 	libID, etID, blID := job.LibraryID, job.EtagereID, job.BlocID
 
@@ -233,6 +233,12 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 		return
 	}
 
+	// Vérifier l'état d'enrichissement
+	if enrichissable, ok := bloc.Metadata["enrichissable"].(bool); ok && !enrichissable {
+		log.Printf("[Jardinier] bloc %s exclu de l'enrichissement", shorter(blID))
+		return
+	}
+
 	// 2. Lire toutes les notes du bloc
 	notes, err := j.storage.ListNotes(libID, etID, blID)
 	if err != nil {
@@ -240,7 +246,7 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 		return
 	}
 	if len(notes) == 0 {
-		return // bloc vide, rien à enrichir
+		return
 	}
 
 	// 3. Collecter les condensed_desc
@@ -257,35 +263,114 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 		return
 	}
 
-	// 4. Préparer et appeler le LLM
-	prompt := j.buildBlocPrompt(bloc.Title, titles, summaries)
+	// 4. Assembler le contenu à résumer
+	contenu := strings.Join(summaries, "\n")
+	fenetre := FenetreParDefaut()
+
+	// 5. Résumés adjacents (blocs voisins dans l'étagère)
+	adjacents := j.blocsVoisins(libID, etID, blID)
+
+	// 6. Choisir le régime
+	regime := fenetre.Respire(contenu, adjacents.Gauche, adjacents.Droite)
+	log.Printf("[Jardinier] bloc %s — régime=%s (%d notes, %d tokens estimés)",
+		shorter(blID), regime.String(), len(summaries), estimerTokens(contenu))
+
+	// 7. Appliquer le régime
+	var allTags []string
+	var allResumes []string
+	seenTag := make(map[string]bool)
 	settings := j.settings()
-	raw, err := j.provider.Generate(prompt, settings)
-	if err != nil {
-		log.Printf("[Jardinier] LLM error pour bloc %s: %v", shorter(blID), err)
+
+	switch regime {
+	case RegimeSegmenter:
+		// Régime 1 — segmentation avec chevauchement
+		chunks := fenetre.Morceler(contenu)
+		log.Printf("[Jardinier] bloc %s — morcelé en %d chunks", shorter(blID), len(chunks))
+		for i, chunk := range chunks {
+			ctxGauche := adjacents.Gauche
+			if i > 0 && len(allResumes) > 0 {
+				ctxGauche = allResumes[len(allResumes)-1] // résumé du chunk précédent = pont
+			}
+			prompt := j.buildBlocPromptAvecResumes(bloc.Title, titles, []string{chunk.Contenu}, ctxGauche, adjacents.Droite)
+			raw, err := j.provider.Generate(prompt, settings)
+			if err != nil {
+				log.Printf("[Jardinier] LLM error chunk %d bloc %s: %v", i, shorter(blID), err)
+				continue
+			}
+			tags, summary := parseJardinierResponse(raw)
+			for _, t := range tags {
+				k := strings.ToLower(t)
+				if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
+			}
+			if summary != "" {
+				allResumes = append(allResumes, summary)
+			}
+		}
+
+	case RegimeDirect:
+		// Régime 2 — tout tient dans la fenêtre (comportement actuel)
+		prompt := j.buildBlocPromptAvecResumes(bloc.Title, titles, summaries, adjacents.Gauche, adjacents.Droite)
+		raw, err := j.provider.Generate(prompt, settings)
+		if err != nil {
+			log.Printf("[Jardinier] LLM error pour bloc %s: %v", shorter(blID), err)
+			return
+		}
+		tags, summary := parseJardinierResponse(raw)
+		for _, t := range tags {
+			k := strings.ToLower(t)
+			if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
+		}
+		if summary != "" {
+			allResumes = append(allResumes, summary)
+		}
+
+	case RegimeGrouper:
+		// Régime 3 — notes courtes groupées (utilisé pour les blocs à nombreuses petites notes)
+		groupes := fenetre.GrouperPourFenetre(summaries, adjacents.Gauche, adjacents.Droite)
+		log.Printf("[Jardinier] bloc %s — %d groupes de notes", shorter(blID), len(groupes))
+		for gi, groupe := range groupes {
+			ctxGauche := adjacents.Gauche
+			if gi > 0 && len(allResumes) > 0 {
+				ctxGauche = allResumes[len(allResumes)-1]
+			}
+			prompt := j.buildBlocPromptAvecResumes(bloc.Title, titles, groupe, ctxGauche, adjacents.Droite)
+			raw, err := j.provider.Generate(prompt, settings)
+			if err != nil {
+				log.Printf("[Jardinier] LLM error groupe %d bloc %s: %v", gi, shorter(blID), err)
+				continue
+			}
+			tags, summary := parseJardinierResponse(raw)
+			for _, t := range tags {
+				k := strings.ToLower(t)
+				if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
+			}
+			if summary != "" {
+				allResumes = append(allResumes, summary)
+			}
+		}
+	}
+
+	if len(allTags) == 0 {
+		log.Printf("[Jardinier] aucun tag généré pour bloc %s", shorter(blID))
 		return
 	}
 
-	// 5. Parser tags + summary — format @tag / @resume unifié
-	tags, summary := parseJardinierResponse(raw)
-	if len(tags) == 0 {
-		log.Printf("[Jardinier] aucun tag parsé pour bloc %s — réponse: %q", shorter(blID), raw[:min(80, len(raw))])
-		return
-	}
-
-	// 6. Fusionner avec tags existants (déduplication)
+	// 8. Fusionner avec tags existants
 	seen := make(map[string]bool)
 	var merged []string
 	for _, t := range bloc.Tags {
 		k := strings.ToLower(strings.TrimSpace(t))
 		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
 	}
-	for _, t := range tags {
+	for _, t := range allTags {
 		k := strings.ToLower(strings.TrimSpace(t))
 		if k != "" && !seen[k] { seen[k] = true; merged = append(merged, t) }
 	}
 
-	// 7. Sauvegarder
+	// 9. Résumé final = concaténation des résumés partiels
+	summary := strings.Join(allResumes, " | ")
+
+	// 10. Sauvegarder
 	bloc.Tags = merged
 	bloc.Summary = summary
 	if err := j.storage.SaveBlocMetadata(libID, bloc); err != nil {
@@ -293,10 +378,10 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 		return
 	}
 
-	log.Printf("[Jardinier] bloc %s enrichi: %d tags, résumé %d chars",
-		bloc.Title, len(merged), len(summary))
+	log.Printf("[Jardinier] bloc %s enrichi (régime=%s): %d tags, résumé %d chars",
+		bloc.Title, regime.String(), len(merged), len(summary))
 
-	// 8. Déclencher l'enrichissement de l'étagère parente
+	// 11. Déclencher l'enrichissement de l'étagère parente
 	j.submitHierarchy(hierarchyJob{
 		Level:     "etagere",
 		LibraryID: libID,
@@ -304,8 +389,8 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 	})
 }
 
-// enrichEtagere lit tous les Bloc.Summary de l'étagère, appelle le LLM,
-// puis sauvegarde dans Etagere.Tags / Etagere.Summary.
+// enrichEtagere lit tous les Bloc.Summary de l'étagère, contextualise avec
+// les étagères voisines, appelle le LLM, puis sauvegarde.
 func (j *Jardinier) enrichEtagere(job hierarchyJob) {
 	libID, etID := job.LibraryID, job.EtagereID
 
@@ -335,7 +420,10 @@ func (j *Jardinier) enrichEtagere(job hierarchyJob) {
 		return
 	}
 
-	prompt := j.buildEtagerePrompt(etagere.Title, names, summaries)
+	// Résumés adjacents (étagères voisines)
+	adjacents := j.etageresVoisines(libID, etID)
+
+	prompt := j.buildEtagerePromptAvecResumes(etagere.Title, names, summaries, adjacents.Gauche, adjacents.Droite)
 	settings := j.settings()
 	raw, err := j.provider.Generate(prompt, settings)
 	if err != nil {
@@ -367,10 +455,10 @@ func (j *Jardinier) enrichEtagere(job hierarchyJob) {
 		return
 	}
 
-	log.Printf("[Jardinier] étagère %s enrichie: %d tags, résumé %d chars",
-		etagere.Title, len(merged), len(summary))
+	log.Printf("[Jardinier] étagère %s enrichie (contexte=%t/%t): %d tags, résumé %d chars",
+		etagere.Title, adjacents.Gauche != "", adjacents.Droite != "", len(merged), len(summary))
 
-	// 8. Déclencher l'enrichissement de la bibliothèque parente
+	// Déclencher l'enrichissement de la bibliothèque parente
 	j.submitHierarchy(hierarchyJob{
 		Level:     "bibliotheque",
 		LibraryID: libID,
@@ -988,6 +1076,125 @@ func parseJardinierResponse(raw string) (tags []string, summary string) {
 		}
 	}
 	return
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Fonctions de respiration — intégration au Jardinier
+// ═══════════════════════════════════════════════════════════════════════════
+
+// blocsVoisins retourne les résumés des blocs adjacents (gauche/droite)
+// dans la même étagère. Utilisé pour contextualiser le labour.
+func (j *Jardinier) blocsVoisins(libID, etID, blID string) ResumesAdjacents {
+	blocs, err := j.storage.ListBlocs(libID, etID)
+	if err != nil || len(blocs) <= 1 {
+		return ResumesAdjacents{}
+	}
+
+	var adjacents ResumesAdjacents
+	for i, b := range blocs {
+		if b.ID == blID {
+			if i > 0 && blocs[i-1].Summary != "" {
+				adjacents.Gauche = blocs[i-1].Summary
+			}
+			if i < len(blocs)-1 && blocs[i+1].Summary != "" {
+				adjacents.Droite = blocs[i+1].Summary
+			}
+			break
+		}
+	}
+	return adjacents
+}
+
+// etageresVoisines retourne les résumés des étagères adjacentes.
+func (j *Jardinier) etageresVoisines(libID, etID string) ResumesAdjacents {
+	etageres, err := j.storage.ListEtageres(libID)
+	if err != nil || len(etageres) <= 1 {
+		return ResumesAdjacents{}
+	}
+
+	var adjacents ResumesAdjacents
+	for i, e := range etageres {
+		if e.ID == etID {
+			if i > 0 && etageres[i-1].Summary != "" {
+				adjacents.Gauche = etageres[i-1].Summary
+			}
+			if i < len(etageres)-1 && etageres[i+1].Summary != "" {
+				adjacents.Droite = etageres[i+1].Summary
+			}
+			break
+		}
+	}
+	return adjacents
+}
+
+// buildBlocPromptAvecResumes construit le prompt pour enrichir un bloc,
+// avec les résumés adjacents comme contexte.
+func (j *Jardinier) buildBlocPromptAvecResumes(title string, titles, summaries []string, resumeGauche, resumeDroit string) string {
+	var sb strings.Builder
+
+	// Contexte gauche (bloc précédent)
+	if resumeGauche != "" {
+		sb.WriteString(fmt.Sprintf("Bloc précédent: %s\n\n", resumeGauche))
+	}
+
+	sb.WriteString(fmt.Sprintf("Bloc: %s\nNotes (%d):\n", title, len(titles)))
+	for i, t := range titles {
+		sb.WriteString(fmt.Sprintf("  %d. %s\n", i+1, t))
+	}
+	sb.WriteString(fmt.Sprintf("\nRésumés des notes:\n"))
+	for i, cd := range summaries {
+		if len(cd) > 200 {
+			cd = cd[:200] + "…"
+		}
+		sb.WriteString(fmt.Sprintf("  %d. %s\n", i+1, cd))
+	}
+
+	// Contexte droit (bloc suivant)
+	if resumeDroit != "" {
+		sb.WriteString(fmt.Sprintf("\nBloc suivant: %s\n", resumeDroit))
+	}
+
+	sb.WriteString(`
+@tag Une connexion sémantique transversale entre ces notes (3-6 mots)
+@tag Une autre connexion transversale
+@tag Encore une autre
+@resume Le thème central du bloc en une phrase (max 300 caractères)
+
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
+`)
+	return sb.String()
+}
+
+// buildEtagerePromptAvecResumes construit le prompt pour enrichir une étagère,
+// avec les résumés des étagères voisines comme contexte.
+func (j *Jardinier) buildEtagerePromptAvecResumes(title string, names, summaries []string, resumeGauche, resumeDroit string) string {
+	var sb strings.Builder
+
+	if resumeGauche != "" {
+		sb.WriteString(fmt.Sprintf("Étagère précédente: %s\n\n", resumeGauche))
+	}
+
+	sb.WriteString(fmt.Sprintf("Étagère: %s\nBlocs (%d):\n", title, len(names)))
+	for i, sm := range summaries {
+		if len(sm) > 300 { sm = sm[:300] + "…" }
+		sb.WriteString(fmt.Sprintf("  %d. %s\n", i+1, sm))
+	}
+
+	if resumeDroit != "" {
+		sb.WriteString(fmt.Sprintf("\nÉtagère suivante: %s\n", resumeDroit))
+	}
+
+	sb.WriteString(`
+@tag Une connexion thématique entre ces blocs (3-6 mots)
+@tag Une autre connexion
+@tag Encore une autre
+@resume Le thème de l'étagère en une phrase (max 300 caractères)
+
+Écris UNIQUEMENT des lignes commençant par @tag ou @resume.
+Pas d'autre texte. Pas de commentaire.
+`)
+	return sb.String()
 }
 
 
