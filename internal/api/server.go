@@ -139,7 +139,17 @@ func NewServerWithRAGBuffer(dataPath, ollamaURL, ollamaModel string, ragBufferSi
 		}
 	}
 	jard := agent.NewJardinier(fs, indexer, jardinierProvider, jardinierSettingsFn)
-	jard.SetEnabled(true) // Active le Jardinier (Submit + SubmitScan)
+
+	// Aligne l'activation sur le registre (source de vérité)
+	if reg, err := models.LoadModelsRegistry(dataPath); err == nil {
+		if profile, pErr := reg.GetDefaultProfile("summarizer"); pErr == nil {
+			jard.SetEnabled(profile.Enabled)
+		} else {
+			jard.SetEnabled(true)
+		}
+	} else {
+		jard.SetEnabled(true)
+	}
 	jard.Start()
 
 	// WorkerManager - orchestre Pénélope et les workers d'embedding
@@ -1092,6 +1102,13 @@ func (s *Server) putModelsRegistry(c *gin.Context) {
 	// Mettre à jour la copie en mémoire
 	s.modelsRegistry = updated
 	log.Printf("[Registry] Registre mis à jour: %d profils", len(updated.Profiles))
+
+	// Propager l'activation au Jardinier si le profil summarizer a changé
+	if profile, err := updated.GetDefaultProfile("summarizer"); err == nil && s.jardinier != nil {
+		s.jardinier.SetEnabled(profile.Enabled)
+		log.Printf("[Registry] Jardinier enabled=%v (aligné sur le registre)", profile.Enabled)
+	}
+
 	c.JSON(200, updated)
 }
 

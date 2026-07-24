@@ -109,6 +109,11 @@ func main() {
 		}
 	}()
 
+	// Watcher Miroir — synchronise automatiquement /sdcard/Documents/parnasse/miroir/
+	go func() {
+		server.StartMiroirWatcher(15 * time.Second)
+	}()
+
 	// GOROUTINE MÉMOIRE : libère les pages Go inutilisées toutes les 5 minutes
 	// Go conserve les pages heap dans son cache après le GC ; sur Windows, cela
 	// gonfle la RSS (working set) bien au-delà de la mémoire réellement utile.

@@ -9,10 +9,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/nicol/parnasse-backend/internal/agent"
 	"github.com/nicol/parnasse-backend/internal/models"
 	"github.com/nicol/parnasse-backend/internal/rag"
 	"github.com/nicol/parnasse-backend/internal/storage"
@@ -66,6 +70,9 @@ func (s *Server) registerMiroirRoutes() {
 
 	// SYNC — Import des blocs Miroir standalone → étagère Parnasse
 	s.router.POST("/api/miroir/sync", s.miroirSync)
+
+	// ACK — Boîte aux lettres : Flutter baisse le drapeau après avoir relevé le courrier
+	s.router.POST("/api/miroir/ack", s.miroirAck)
 }
 
 // ── POST /api/miroir/session ──────────────────────────────────────────────────
@@ -580,6 +587,23 @@ func (s *Server) miroirPostState(c *gin.Context) {
 		existing[k] = v
 	}
 	miroirState[blockID] = existing
+
+	// ═══ Attachement automatique PNG → note ═══
+	// Quand l'IME envoie png_path avec le contexte Parnasse (library_id, bloc, note),
+	// on enregistre le chemin dans les métadonnées de la note pour que Flutter
+	// puisse charger le PNG directement depuis le stockage public.
+	if pngPath, ok := req["png_path"].(string); ok && pngPath != "" {
+		noteID, _ := existing["note_id"].(string)
+		libID, _ := existing["library_id"].(string)
+		etagereID, _ := existing["shelf_id"].(string)
+		blocID, _ := existing["parnasse_block_id"].(string)
+		if noteID != "" && libID != "" && etagereID != "" && blocID != "" {
+			if err := s.linkMiroirPng(libID, etagereID, blocID, noteID, pngPath); err != nil {
+				log.Printf("[Miroir] échec liaison PNG: %v", err)
+			}
+		}
+	}
+
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
@@ -800,7 +824,7 @@ func (s *Server) miroirSync(c *gin.Context) {
 		req.BlockName = "standalone"
 	}
 
-	mirrorPath := filepath.Join("/sdcard/parnasse/miroir", req.BlockName)
+	mirrorPath := filepath.Join("/sdcard/Documents/parnasse/miroir", req.BlockName)
 	entries, err := os.ReadDir(mirrorPath)
 	if err != nil {
 		c.JSON(404, gin.H{"error": fmt.Sprintf("dossier miroir introuvable: %s — %v", mirrorPath, err)})
@@ -840,13 +864,26 @@ func (s *Server) miroirSync(c *gin.Context) {
 			continue
 		}
 		pageDir := filepath.Join(mirrorPath, entry.Name())
+		// Préférer page.txt (déjà nettoyé par stripMdmTags), sinon page.mdm
+		var text string
+		txtFile := filepath.Join(pageDir, "page.txt")
 		mdmFile := filepath.Join(pageDir, "page.mdm")
-		data, err := os.ReadFile(mdmFile)
-		if err != nil || len(data) == 0 {
-			skipped++
-			continue
+		data, err := os.ReadFile(txtFile)
+		if err != nil {
+			data, err = os.ReadFile(mdmFile)
+			if err == nil && len(data) > 0 {
+				text = stripMdmTags(string(data)) // nettoyer @ et {meta}
+			}
+		} else if len(data) > 0 {
+			text = string(data) // page.txt déjà propre
 		}
-		text := string(data)
+		if text == "" {
+			// Page sans texte — vérifier qu'au moins le bitmap existe
+			if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr != nil {
+				skipped++
+				continue
+			}
+		}
 		// Extraire un titre lisible du MDM : les mots après @, sans métadonnées
 		pageNStr := strings.TrimPrefix(entry.Name(), "page_")
 		title := extractMdmTitle(text, entry.Name())
@@ -867,10 +904,17 @@ func (s *Server) miroirSync(c *gin.Context) {
 			continue
 		}
 
-		_, err = s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
+		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
 		if err != nil {
 			log.Printf("[MiroirSync] échec création note %q: %v", title, err)
 			continue
+		}
+		// ═══ Attacher le PNG automatiquement ═══
+		pngPath := filepath.Join(pageDir, "bitmap.png")
+		if _, statErr := os.Stat(pngPath); statErr == nil {
+			if linkErr := s.linkMiroirPng(libID, etagereID, blocID, note.ID, pngPath); linkErr != nil {
+				log.Printf("[MiroirSync] échec liaison PNG %q: %v", title, linkErr)
+			}
 		}
 		imported++
 	}
@@ -914,6 +958,13 @@ func findBlocByTitle(fs *storage.FileStorage, libID, etagereID, title string) st
 	return ""
 }
 
+// stripMdmTags nettoie le texte MDM : retire les métadonnées {…} et les @.
+func stripMdmTags(mdm string) string {
+	re := regexp.MustCompile(`\{[^}]*\}`)
+	return strings.TrimSpace(re.ReplaceAllString(
+		strings.ReplaceAll(mdm, "@", ""), ""))
+}
+
 // extractMdmTitle extrait un titre lisible d'un contenu MDM.
 // Format: "@mot1{5s/120p} @mot2{3s/80p}" → "mot1 mot2"
 func extractMdmTitle(mdmText string, fallback string) string {
@@ -937,4 +988,210 @@ func extractMdmTitle(mdmText string, fallback string) string {
 		title = title[:80]
 	}
 	return title
+}
+
+// ── POST /api/miroir/ack — Boîte aux lettres ──────────────────────────────────
+
+// miroirAck baisse le drapeau flag_up pour un bloc Miroir.
+// Appelé par Flutter après avoir relevé et traité le courrier (texte + PNG).
+func (s *Server) miroirAck(c *gin.Context) {
+	var req map[string]interface{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	blockID, _ := req["block_id"].(string)
+	if blockID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "block_id requis"})
+		return
+	}
+	state := miroirState[blockID]
+	if state == nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "bloc inconnu"})
+		return
+	}
+	state["flag_up"] = false
+	log.Printf("[Miroir] 📭 Drapeau baissé pour %s", blockID)
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "flag_up": false})
+}
+
+// ── linkMiroirPng ──────────────────────────────────────────────────────────────
+
+// linkMiroirPng importe le PNG du Miroir dans le data-path du Cœur et l'attache
+// à la note. Le fichier est copié dans libraries/{lib}/files/{uuid}.png (avec
+// déduplication par hash). Le Cœur a MANAGE_EXTERNAL_STORAGE pour lire /sdcard/.
+// Une fois dans files/, /api/files/ le sert à Flutter via Image.network().
+func (s *Server) linkMiroirPng(libID, etagereID, blocID, noteID, pngPath string) error {
+	srcBytes, err := os.ReadFile(pngPath)
+	if err != nil {
+		return fmt.Errorf("lecture PNG source %s: %w", pngPath, err)
+	}
+	hash := sha256FileBytes(srcBytes)
+
+	filesDir := s.storage.FilesDir(libID)
+	if err := os.MkdirAll(filesDir, 0755); err != nil {
+		return fmt.Errorf("mkdir files: %w", err)
+	}
+
+	// Déduplication par hash
+	destPath := findExistingByHash(filesDir, hash, ".png")
+	if destPath == "" {
+		destPath = filepath.Join(filesDir, uuid.New().String()+".png")
+		if err := os.WriteFile(destPath, srcBytes, 0644); err != nil {
+			return fmt.Errorf("écriture PNG: %w", err)
+		}
+	}
+
+	note, err := s.storage.LoadNote(libID, etagereID, blocID, noteID)
+	if err != nil {
+		return fmt.Errorf("note introuvable: %w", err)
+	}
+	if note.Metadata == nil {
+		note.Metadata = make(map[string]interface{})
+	}
+
+	// Chemin relatif → servi par /api/files/
+	relPath, _ := filepath.Rel(s.storage.BasePath(), destPath)
+	note.SourceFileType = "image"
+	note.Metadata["source_path"] = relPath
+	note.Metadata["source_filename"] = "bitmap.png"
+	note.Metadata["source_mime"] = "image/png"
+	note.UpdatedDate = time.Now()
+	if err := s.storage.SaveNote(libID, etagereID, blocID, note); err != nil {
+		return fmt.Errorf("sauvegarde note: %w", err)
+	}
+	log.Printf("[Miroir] PNG lié: note %s → %s (%d octets)", noteID[:8], relPath, len(srcBytes))
+	return nil
+}
+
+// ── Watcher Miroir — synchronisation automatique ──────────────────────────────
+
+// StartMiroirWatcher surveille périodiquement /sdcard/Documents/parnasse/miroir/
+// et importe les nouvelles pages dans la Serre > Miroir Standalone.
+func (s *Server) StartMiroirWatcher(interval time.Duration) {
+	log.Printf("[MiroirWatcher] Démarrage — intervalle %v, dossier /sdcard/Documents/parnasse/miroir/", interval)
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	// Config par défaut : Serre > Miroir Standalone
+	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
+	blockName := "standalone"
+
+	// Sync immédiate au démarrage
+	s.syncMiroirBlock(libID, blockName)
+
+	for range ticker.C {
+		s.syncMiroirBlock(libID, blockName)
+	}
+}
+
+// syncMiroirBlock exécute la synchronisation pour un bloc Miroir.
+func (s *Server) syncMiroirBlock(libID, blockName string) {
+	mirrorPath := filepath.Join("/sdcard/Documents/parnasse/miroir", blockName)
+	entries, err := os.ReadDir(mirrorPath)
+	if err != nil {
+		// Dossier inexistant — normal sur PC ou si pas de stockage externe
+		return
+	}
+
+	// Ét agère "Miroir Standalone" — créer si nécessaire
+	etagereTitle := "Miroir Standalone"
+	etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
+	if etagereID == "" {
+		et, err := s.storage.CreateEtagere(libID, etagereTitle, "miroir-sync")
+		if err != nil {
+			log.Printf("[MiroirWatcher] échec création étagère: %v", err)
+			return
+		}
+		etagereID = et.ID
+	}
+
+	blocTitle := fmt.Sprintf("Bloc %s", blockName)
+	blocID := findBlocByTitle(s.storage, libID, etagereID, blocTitle)
+	if blocID == "" {
+		bl, err := s.storage.CreateBloc(libID, etagereID, blocTitle, "miroir-sync")
+		if err != nil {
+			log.Printf("[MiroirWatcher] échec création bloc: %v", err)
+			return
+		}
+		blocID = bl.ID
+	}
+
+	imported := 0
+	// Trier les pages par numéro pour préserver l'ordre du Miroir
+	var pageNames []string
+	for _, entry := range entries {
+		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "page_") {
+			continue
+		}
+		pageNames = append(pageNames, entry.Name())
+	}
+	sort.Slice(pageNames, func(i, j int) bool {
+		ni, _ := strconv.Atoi(strings.TrimPrefix(pageNames[i], "page_"))
+		nj, _ := strconv.Atoi(strings.TrimPrefix(pageNames[j], "page_"))
+		return ni < nj
+	})
+
+	existing, _ := s.storage.ListNotes(libID, etagereID, blocID)
+	existingTitles := make(map[string]bool)
+	for _, n := range existing {
+		existingTitles[n.Title] = true
+	}
+
+	for _, pageName := range pageNames {
+		pageDir := filepath.Join(mirrorPath, pageName)
+		pageNStr := strings.TrimPrefix(pageName, "page_")
+
+		// Titre standard : p.N (ordre stable, indépendant du contenu)
+		title := fmt.Sprintf("p.%s", pageNStr)
+
+		// Texte : page.txt > page.mdm nettoyé > vide (page fantôme)
+		var text string
+		if data, err := os.ReadFile(filepath.Join(pageDir, "page.txt")); err == nil && len(data) > 0 {
+			text = string(data)
+		} else if data, err := os.ReadFile(filepath.Join(pageDir, "page.mdm")); err == nil && len(data) > 0 {
+			text = stripMdmTags(string(data))
+		}
+		// Si pas de texte, vérifier qu'au moins le bitmap existe (page fantôme OK)
+		if text == "" {
+			if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr != nil {
+				continue // ni texte ni bitmap → sauter
+			}
+		}
+
+		if existingTitles[title] {
+			continue // déjà importée
+		}
+
+		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
+		if err != nil {
+			log.Printf("[MiroirWatcher] échec création note %q: %v", title, err)
+			continue
+		}
+
+		// Notifier le Jardinier pour qu'il laboure cette note
+		if s.jardinier != nil {
+			s.jardinier.Submit(agent.EnrichJob{
+				NoteID:    note.ID,
+				Title:     title,
+				Content:   text,
+				LibraryID: libID,
+				EtagereID: etagereID,
+				BlocID:    blocID,
+			})
+		}
+
+		pngPath := filepath.Join(pageDir, "bitmap.png")
+		if _, statErr := os.Stat(pngPath); statErr == nil {
+			if linkErr := s.linkMiroirPng(libID, etagereID, blocID, note.ID, pngPath); linkErr != nil {
+				log.Printf("[MiroirWatcher] échec liaison PNG %q: %v", title, linkErr)
+			}
+		}
+		existingTitles[title] = true
+		imported++
+	}
+
+	if imported > 0 {
+		log.Printf("[MiroirWatcher] %d nouvelles pages importées dans %s > %s", imported, etagereTitle, blocTitle)
+	}
 }
