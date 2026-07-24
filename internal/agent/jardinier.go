@@ -329,7 +329,7 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 				log.Printf("[Jardinier] LLM error chunk %d bloc %s: %v", i, shorter(blID), err)
 				continue
 			}
-			tags, summary := parseJardinierResponse(raw)
+			tags, summary := ParseJardinierResponse(raw)
 			for _, t := range tags {
 				k := strings.ToLower(t)
 				if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
@@ -347,7 +347,7 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 			log.Printf("[Jardinier] LLM error pour bloc %s: %v", shorter(blID), err)
 			return
 		}
-		tags, summary := parseJardinierResponse(raw)
+		tags, summary := ParseJardinierResponse(raw)
 		for _, t := range tags {
 			k := strings.ToLower(t)
 			if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
@@ -371,7 +371,7 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 				log.Printf("[Jardinier] LLM error groupe %d bloc %s: %v", gi, shorter(blID), err)
 				continue
 			}
-			tags, summary := parseJardinierResponse(raw)
+			tags, summary := ParseJardinierResponse(raw)
 			for _, t := range tags {
 				k := strings.ToLower(t)
 				if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
@@ -463,7 +463,7 @@ func (j *Jardinier) enrichEtagere(job hierarchyJob) {
 		return
 	}
 
-	tags, summary := parseJardinierResponse(raw)
+	tags, summary := ParseJardinierResponse(raw)
 	if len(tags) == 0 {
 		log.Printf("[Jardinier] aucun tag parsé pour étagère %s — réponse: %q", shorter(etID), raw[:min(80, len(raw))])
 		return
@@ -534,7 +534,7 @@ func (j *Jardinier) enrichBibliotheque(job hierarchyJob) {
 		return
 	}
 
-	tags, summary := parseJardinierResponse(raw)
+	tags, summary := ParseJardinierResponse(raw)
 	if len(tags) == 0 {
 		log.Printf("[Jardinier] aucun tag parsé pour bibliothèque %s — réponse: %q", shorter(libID), raw[:min(80, len(raw))])
 		return
@@ -793,7 +793,7 @@ func (j *Jardinier) enrich(job EnrichJob) {
 		}
 
 		// ── 3. Parser tags + résumé ─────────────────────────────────────────
-		tags, summary := parseJardinierResponse(raw)
+		tags, summary := ParseJardinierResponse(raw)
 		if len(tags) == 0 {
 			log.Printf("[Jardinier] aucun tag parsé section %d note %s — réponse: %q",
 				idx, job.NoteID[:8], raw[:min(80, len(raw))])
@@ -959,7 +959,7 @@ Rien d'autre.%s
 %s`, et, content)
 }
 
-// parseJardinierResponse extrait tags + résumé de la réponse LLM.
+// ParseJardinierResponse extrait tags + résumé de la réponse LLM.
 // Format attendu :
 //   tags: tag1, tag2, tag3
 //   resume: Une phrase de résumé.
@@ -1001,7 +1001,7 @@ func (j *Jardinier) enrichScan(job ScanJob) {
 			continue
 		}
 
-		tags, summary := parseJardinierResponse(raw)
+		tags, summary := ParseJardinierResponse(raw)
 		if len(tags) == 0 && summary == "" {
 			log.Printf("[Jardinier] scan aucune réponse valide pour %s — skip", job.Title)
 			continue
@@ -1075,7 +1075,7 @@ Contenu :
 %s`, filePath, sectionLabel, content)
 }
 
-func parseJardinierResponse(raw string) (tags []string, summary string) {
+func ParseJardinierResponse(raw string) (tags []string, summary string) {
 	// Stratégie : accepter le format natif de llama3.2/mistral
 	// Pattern: **Phrase nominale N :** texte ou *phrase nominale* : texte
 	// Ainsi que le format || et l'ancien @tag/@resume

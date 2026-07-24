@@ -215,27 +215,31 @@ func (e *Enricher) Enrich(libraryID string, settings models.AgentSettings,
 
 // ── Appels LLM par strate ─────────────────────────────────────────────────
 
-// tagNote : génère des tags sémantiques inclusifs pour une note.
+// tagNote : génère des tags sémantiques pour une note.
+// Utilise le même format que le Jardinier : intention, tension, thème || résumé.
 // Ordre : spécifique → général (principe de gravité ascendante).
 func (e *Enricher) tagNote(title, content string, s models.AgentSettings) []string {
 	excerpt := content
-	if len(excerpt) > 400 {
-		excerpt = excerpt[:400] + "…"
+	if len(excerpt) > 1500 {
+		excerpt = excerpt[:1500] + "…"
 	}
-	// Prompt neutre — pas de contexte agent, analyse purement textuelle
-	prompt := fmt.Sprintf(`Réponds uniquement avec une liste de mots-clés séparés par des virgules. Ne pose pas de questions.
+	// Même prompt que le Jardinier (buildTagPrompt) — format éprouvé avec llama3.2.
+	// Pas d'exemple concret pour éviter que le LLM le recrache.
+	prompt := fmt.Sprintf(`Circonscris cette note en trois intentions, de la plus précise à la plus générale, suivies d'un résumé.
 
-Texte à analyser :
-Titre : %s
-Contenu : %s
+Format EXACT: intention précise, tension sémantique, thème traversant || résumé en deux ou trois phrases
 
-Mots-clés thématiques (du plus spécifique au plus général) :`, title, excerpt)
+Rien d'autre.
+
+%s`, excerpt)
 
 	resp, err := e.provider.Generate(prompt, s)
 	if err != nil {
+		log.Printf("[Enricher] tagNote LLM error: %v", err)
 		return nil
 	}
-	return parseTags(resp)
+	tags, _ := ParseJardinierResponse(resp)
+	return tags
 }
 
 // condenseNote genere un condensed_desc (100-300 chars) pour les petits LLM.
