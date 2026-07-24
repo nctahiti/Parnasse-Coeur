@@ -1,0 +1,40 @@
+2026/06/02 22:23:33 [AGENT FRONTEND] Routes registered
+2026/06/02 22:23:33 [ÉTABLI] Routes API registered
+2026/06/02 22:23:33 [LOOP] Routes boucle agentique registered
+2026/06/02 22:23:33 [V1] Routes La Voie d'Hermès registered
+2026/06/02 22:23:33 [API] Server initialized
+2026/06/02 22:23:33 [MEM] Soft memory limit: 2.5 GB
+2026/06/02 22:23:33 [MAIN] Starting Parnasse Backend
+2026/06/02 22:23:33 [MAIN] DATA_PATH: C:\Users\nicol\Desktop\Projet Parnasse\data
+2026/06/02 22:23:33 [MAIN] OLLAMA_URL: http://localhost:11434
+2026/06/02 22:23:33 [MAIN] OLLAMA_MODEL: llama3.2
+2026/06/02 22:23:33 [MAIN] PORT: 8008
+2026/06/02 22:23:33 [MAIN] Scanner API: :9999
+2026/06/02 22:23:33 [MAIN] RAG_BUFFER_SIZE: 256
+2026/06/02 22:23:33 [Agent] Mémoire chargée: 0 tags, 79 messages
+2026/06/02 22:23:34 [BM25] Upsert idx=0 noteID=6f8ead57-9131-4264-b9b0-17fbf20e80f1:0 tokens=5 sample=[haiku loop note rasteriséeœœqôaaoo œàaaàa]
+2026/06/02 22:23:34 [BM25] Upsert idx=1 noteID=3da9b324-965c-47f7-a9e3-c8b6eb386f8b:0 tokens=45 sample=[memoires première entrée geppetto suis né printemps 2026 parnasse numérique]
+2026/06/02 22:23:34 [BM25] Upsert idx=2 noteID=0fd35793-00de-4fee-9c9f-97c57024532c:0 tokens=46 sample=[memoires métaphore navire projet navire barre se transmet entre navigateurs]
+2026/06/02 22:23:34 [BM25] Upsert idx=3 noteID=8b5d4c3b-57ad-4713-aad2-e87328b52a40:0 tokens=168 sample=[note penser note bonjour excellente question comprendre fichier epub gère]
+2026/06/02 22:23:34 [BM25] Upsert idx=4 noteID=855af787-0e28-423a-bc12-d876b795ecc6:0 tokens=50 sample=[note penser note avez dit bonjour claude bonjour claude quel]
+2026/06/02 22:23:34 [RAG] BM25 load: 47732 vectors, BM25 docs=47731
+2026/06/02 22:23:34 [RAG] Vector store: 47732 vectors pre-loaded (half-precision) from C:\Users\nicol\Desktop\Projet Parnasse\data/.rag_index.json.bin
+2026/06/02 22:23:34 [RAG] Vector store ready: 47732 vectors (half-precision mmap: 69 MB, heap: 139 MB)
+2026/06/02 22:23:34 [RAG] Indexer initialisé avec 4 workers (tagger désactivé)
+2026/06/02 22:23:34 [RAG] Chunking émergent désactivé (λ=0.00)
+2026/06/02 22:23:34 [Serre] Bibliothèque 'Serre' trouvée : ae2dd1fe
+2026/06/02 22:23:34 [Serre] Étagère 'Récoltes' trouvée : 8ee369e6
+2026/06/02 22:23:34 [Serre] Bloc 'Idées oubliées' trouvé : 700864db
+2026/06/02 22:23:34 [Serre] Initialisée : lib=ae2dd1fe etag=8ee369e6 bloc=700864db
+2026/06/02 22:23:34 [Jardinier] Serre prête — les récoltes seront déposées dans /Idées oubliées
+2026/06/02 22:23:34 [Jardinier] démarré — enrichissement sémantique automatique actif
+2026/06/02 22:23:34 [Établi] Prêt — 7 étagères, bibliothèque f8416a2f
+2026/06/02 22:23:34 [Établi] Bibliothèque f8416a2f prête
+2026/06/02 22:23:34 [MAIN] Server listening on :8008
+2026/06/02 22:23:34 [MAIN] Starting Scanner API on :9999
+2026/06/02 22:23:34 [MEM] FreeOSMemory goroutine active (intervalle 5 min)
+2026/06/02 22:23:34 [WorkerManager] Téléchargement du modèle nomic-embed-text-v1.5.onnx en arrière-plan...
+2026/06/02 22:23:34 [ScannerAPI] listening on :9999
+2026/06/02 22:23:34 [Downloader] Téléchargement: https://huggingface.co/nomic-ai/nomic-embed-text-v1.5/resolve/v1.5/onnx/model_quantized.onnx → C:\Users\nicol\Desktop\Projet Parnasse\data\models\nomic-embed-text-v1.5.onnx
+2026/06/02 22:23:34 [WorkerManager] Pré-téléchargement échoué: HTTP 404 pour https://huggingface.co/nomic-ai/nomic-embed-text-v1.5/resolve/v1.5/onnx/model_quantized.onnx
+2026/06/02 22:23:36 [RAG] Embedder pre-warmed

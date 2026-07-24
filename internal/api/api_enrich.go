@@ -47,13 +47,14 @@ func (s *Server) postEnrich(c *gin.Context) {
 		return
 	}
 
-	settings, _ := s.storage.LoadAgentSettings()
-	// Température basse pour tagger : réponses déterministes, courtes
-	settings.Temperature = 0.2
-	settings.MaxTokens   = 200
+	// Utiliser les settings du Jardinier (local Ollama), pas ceux de Geppetto (cloud).
+	// Le provider du Jardinier a besoin de l'URL Ollama pour fonctionner.
+	jardSettings := s.jardinier.Settings()
+	jardSettings.Temperature = 0.2
+	jardSettings.MaxTokens = 200
 	jardProvider := s.jardinier.GetProvider()
 	enricher := agent.NewEnricher(s.storage, s.indexer, jardProvider)
-	prog := enricher.Enrich(libID, settings, nil)
+	prog := enricher.Enrich(libID, jardSettings, nil)
 	c.JSON(http.StatusOK, prog)
 }
 
@@ -88,14 +89,15 @@ func (s *Server) postEnrichStream(c *gin.Context) {
 		return
 	}
 
-	settings, _ := s.storage.LoadAgentSettings()
-	// Température basse pour tagger : réponses déterministes, courtes
-	settings.Temperature = 0.2
-	settings.MaxTokens   = 200
+	// Utiliser les settings du Jardinier (local Ollama), pas ceux de Geppetto (cloud).
+	// Le provider du Jardinier a besoin de l'URL Ollama pour fonctionner.
+	jardSettings := s.jardinier.Settings()
+	jardSettings.Temperature = 0.2
+	jardSettings.MaxTokens = 200
 	jardProvider := s.jardinier.GetProvider()
 	enricher := agent.NewEnricher(s.storage, s.indexer, jardProvider)
 
-	enricher.Enrich(libID, settings, func(prog agent.EnrichProgress) {
+	enricher.Enrich(libID, jardSettings, func(prog agent.EnrichProgress) {
 		data, _ := json.Marshal(prog)
 		fmt.Fprintf(c.Writer, "data: %s\n\n", data)
 		flusher.Flush()

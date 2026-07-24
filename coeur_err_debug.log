@@ -1,0 +1,105 @@
+2026/06/03 14:17:43 [AGENT FRONTEND] Routes registered
+2026/06/03 14:17:43 [ÉTABLI] Routes API registered
+2026/06/03 14:17:43 [LOOP] Routes boucle agentique registered
+2026/06/03 14:17:43 [V1] Routes La Voie d'Hermès registered
+2026/06/03 14:17:43 [API] Server initialized
+2026/06/03 14:17:43 [MEM] Soft memory limit: 2.5 GB
+2026/06/03 14:17:43 [MAIN] Starting Parnasse Backend
+2026/06/03 14:17:43 [MAIN] DATA_PATH: C:\Users\nicol\Desktop\Projet Parnasse\data
+2026/06/03 14:17:43 [MAIN] OLLAMA_URL: http://localhost:11434
+2026/06/03 14:17:43 [MAIN] OLLAMA_MODEL: llama3.2
+2026/06/03 14:17:43 [MAIN] PORT: 8008
+2026/06/03 14:17:43 [MAIN] Scanner API: :9999
+2026/06/03 14:17:43 [MAIN] RAG_BUFFER_SIZE: 256
+2026/06/03 14:17:43 [Agent] Mémoire chargée: 0 tags, 85 messages
+2026/06/03 14:17:43 [BM25] Upsert idx=0 noteID=6f8ead57-9131-4264-b9b0-17fbf20e80f1:0 tokens=5 sample=[haiku loop note rasteriséeœœqôaaoo œàaaàa]
+2026/06/03 14:17:43 [BM25] Upsert idx=1 noteID=3da9b324-965c-47f7-a9e3-c8b6eb386f8b:0 tokens=45 sample=[memoires première entrée geppetto suis né printemps 2026 parnasse numérique]
+2026/06/03 14:17:43 [BM25] Upsert idx=2 noteID=0fd35793-00de-4fee-9c9f-97c57024532c:0 tokens=46 sample=[memoires métaphore navire projet navire barre se transmet entre navigateurs]
+2026/06/03 14:17:43 [BM25] Upsert idx=3 noteID=8b5d4c3b-57ad-4713-aad2-e87328b52a40:0 tokens=168 sample=[note penser note bonjour excellente question comprendre fichier epub gère]
+2026/06/03 14:17:43 [BM25] Upsert idx=4 noteID=855af787-0e28-423a-bc12-d876b795ecc6:0 tokens=50 sample=[note penser note avez dit bonjour claude bonjour claude quel]
+2026/06/03 14:17:44 [RAG] BM25 load: 47734 vectors, BM25 docs=47733
+2026/06/03 14:17:44 [RAG] Vector store: 47734 vectors pre-loaded (half-precision) from C:\Users\nicol\Desktop\Projet Parnasse\data/.rag_index.json.bin
+2026/06/03 14:17:44 [RAG] Vector store ready: 47734 vectors (half-precision mmap: 69 MB, heap: 139 MB)
+2026/06/03 14:17:44 [RAG] Indexer initialisé avec 4 workers (tagger désactivé)
+2026/06/03 14:17:44 [RAG] Chunking émergent désactivé (λ=0.00)
+2026/06/03 14:17:44 [Serre] Bibliothèque 'Serre' trouvée : ae2dd1fe
+2026/06/03 14:17:44 [Serre] Étagère 'Récoltes' trouvée : 8ee369e6
+2026/06/03 14:17:44 [Serre] Bloc 'Idées oubliées' trouvé : 700864db
+2026/06/03 14:17:44 [Serre] Initialisée : lib=ae2dd1fe etag=8ee369e6 bloc=700864db
+2026/06/03 14:17:44 [Jardinier] Serre prête — les récoltes seront déposées dans /Idées oubliées
+2026/06/03 14:17:44 [Jardinier] démarré — enrichissement sémantique automatique actif
+2026/06/03 14:17:44 [Établi] Prêt — 7 étagères, bibliothèque f8416a2f
+2026/06/03 14:17:44 [Établi] Bibliothèque f8416a2f prête
+2026/06/03 14:17:44 [MAIN] Server listening on :8008
+2026/06/03 14:17:44 [MAIN] Starting Scanner API on :9999
+2026/06/03 14:17:44 [MEM] FreeOSMemory goroutine active (intervalle 5 min)
+2026/06/03 14:17:44 [WorkerManager] Téléchargement du modèle nomic-embed-text-v1.5.onnx en arrière-plan...
+2026/06/03 14:17:44 [ScannerAPI] listening on :9999
+2026/06/03 14:17:44 [Downloader] Téléchargement: https://huggingface.co/nomic-ai/nomic-embed-text-v1.5/resolve/v1.5/onnx/model_quantized.onnx → C:\Users\nicol\Desktop\Projet Parnasse\data\models\nomic-embed-text-v1.5.onnx
+2026/06/03 14:17:44 [WorkerManager] Pré-téléchargement échoué: HTTP 404 pour https://huggingface.co/nomic-ai/nomic-embed-text-v1.5/resolve/v1.5/onnx/model_quantized.onnx
+2026/06/03 14:17:46 [RAG] Embedder pre-warmed
+2026/06/03 14:18:05 [RAG] searchRRFGravity query="" gravity=0.5
+2026/06/03 14:18:06 [RAG] semantic search top score=0.7362487 (sem=0.7930759) for 1314 results (half)
+2026/06/03 14:18:06 [RAG] semantic results count=100
+2026/06/03 14:18:06 [RAG] no BM25 results, fallback to semantic
+2026/06/03 14:18:06 [RAG] searchRRFGravity query="" gravity=0.5
+2026/06/03 14:18:06 [RAG] semantic search top score=0.7362487 (sem=0.7930759) for 1314 results (half)
+2026/06/03 14:18:06 [RAG] semantic results count=100
+2026/06/03 14:18:06 [RAG] no BM25 results, fallback to semantic
+2026/06/03 14:18:06 [buildAgentContext] 1161 tokens, 121 lignes. Début: INSTRUCTION PERSONA : Voix et incarnation
+⏱
+
+Nicolas a parlé il y a 2 minutes.
+Dernier message : Cherche le fichier HEARTBEAT.md et dis-moi ce qu'il contient.
+Conversation : 85 échanges depuis le débu
+2026/06/03 14:18:06 [RAG] searchRRFGravity query="" gravity=0.5
+2026/06/03 14:18:06 [RAG] semantic search top score=0.7362487 (sem=0.7930759) for 1314 results (half)
+2026/06/03 14:18:06 [RAG] semantic results count=100
+2026/06/03 14:18:06 [RAG] no BM25 results, fallback to semantic
+2026/06/03 14:18:06 [BM25] query="Cherche le fichier HEARTBEAT.md et dis-moi ce qu'il contient." tokens=[cherche fichier heartbeat md dis moi qu contient]
+2026/06/03 14:18:06 [Scanner] raw bytes: 3373, preview: {"cursors_legend":{"date_from":"ISO ÔëÑ date","date_to":"ISO Ôëñ date","diversity":"0.0=diversit├® max ÔåÆ 1.0=pertinence pure","exclude_dirs":"exclut les chemins contenant ces sous-cha├«nes","freshne
+2026/06/03 14:18:06 [Scanner] injecté 5 résultats. preview: 
+
+[Scanner — fichiers workspace trouvés pour : Cherche le fichier HEARTBEAT.md et dis-moi ce qu'il contient.]
+1. [2026-05-08-checkpoint-comparison.md] score=21.94
+   │ │ 11 │ tait │ l'r'r' 
+2026/06/03 14:22:44 [MEM] FreeOSMemory: 288 MB (stable)
+2026/06/03 14:27:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 14:32:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 14:37:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 14:42:44 [MEM] FreeOSMemory: 268 MB (stable)
+2026/06/03 14:47:44 [MEM] FreeOSMemory: 268 MB (stable)
+2026/06/03 14:52:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 14:57:44 [MEM] FreeOSMemory: 248 MB (stable)
+2026/06/03 15:02:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 15:07:44 [MEM] FreeOSMemory: 268 MB (stable)
+2026/06/03 15:12:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 15:17:44 [MEM] FreeOSMemory: 268 MB (stable)
+2026/06/03 15:22:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 15:27:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 15:32:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 15:37:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 15:42:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 15:47:44 [MEM] FreeOSMemory: 268 MB (stable)
+2026/06/03 15:52:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 15:57:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:02:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:07:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:12:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 16:17:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:22:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:27:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 16:32:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 16:37:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:42:44 [MEM] FreeOSMemory: 254 MB (stable)
+2026/06/03 16:47:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:52:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 16:57:44 [MEM] FreeOSMemory: 254 MB (stable)
+2026/06/03 17:02:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 17:07:44 [MEM] FreeOSMemory: 252 MB (stable)
+2026/06/03 17:12:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 17:17:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 17:22:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 17:27:44 [MEM] FreeOSMemory: 265 MB (stable)
+2026/06/03 17:32:44 [MEM] FreeOSMemory: 264 MB (stable)
+2026/06/03 17:37:44 [MEM] FreeOSMemory: 264 MB (stable)

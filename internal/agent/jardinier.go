@@ -151,6 +151,11 @@ func (j *Jardinier) GetProvider() LLMProvider {
 	return j.provider
 }
 
+// Settings retourne les settings actuels du Jardinier (lus depuis le registre).
+func (j *Jardinier) Settings() models.AgentSettings {
+	return j.settings()
+}
+
 // SetEnabled active ou désactive le Jardinier.
 // Quand désactivé, les nouveaux jobs sont ignorés (files non vidées).
 func (j *Jardinier) SetEnabled(enabled bool) {

@@ -1,0 +1,44 @@
+2026/05/28 18:52:53 [AGENT FRONTEND] Routes registered
+2026/05/28 18:52:53 [LOOP] Routes boucle agentique registered
+2026/05/28 18:52:53 [V1] Routes La Voie d'Hermès registered
+2026/05/28 18:52:53 [API] Server initialized
+2026/05/28 18:52:53 [MAIN] Starting Parnasse Backend
+2026/05/28 18:52:53 [MAIN] DATA_PATH: C:\Users\nicol\Desktop\Projet Parnasse\data
+2026/05/28 18:52:53 [MAIN] OLLAMA_URL: http://localhost:11434
+2026/05/28 18:52:53 [MAIN] OLLAMA_MODEL: llama3.2
+2026/05/28 18:52:53 [MAIN] PORT: 8008
+2026/05/28 18:52:53 [MAIN] Scanner API: :9999
+2026/05/28 18:52:53 [MAIN] RAG_BUFFER_SIZE: 256
+2026/05/28 18:52:53 [Agent] Mémoire chargée: 0 tags, 39 messages
+2026/05/28 18:53:03 [BM25] Upsert idx=0 noteID=file:///C:/Users/nicol/.openclaw/workspace/194756.vstar:0 tokens=32 sample=[194756 vstar fichier 194756 vstar version dimensions az ps sr]
+2026/05/28 18:53:03 [BM25] Upsert idx=1 noteID=file:///C:/Users/nicol/.openclaw/workspace/API.md:0 tokens=262 sample=[api md api recherche hybride bm25 sémantique navigation notes base]
+2026/05/28 18:53:03 [BM25] Upsert idx=2 noteID=file:///C:/Users/nicol/.openclaw/workspace/CHANGES_GO.md:0 tokens=277 sample=[changes go md date 2026 04 24 résumé features manquantes]
+2026/05/28 18:53:03 [BM25] Upsert idx=3 noteID=file:///C:/Users/nicol/.openclaw/workspace/DREAMS.md:0 tokens=178 sample=[dreams md openclaw dreaming diary start april 21 2026 00]
+2026/05/28 18:53:03 [BM25] Upsert idx=4 noteID=file:///C:/Users/nicol/.openclaw/workspace/API.md:1 tokens=243 sample=[sémantique précision opérationnelle poids maximal bm25 développement correspondance exacte scope]
+2026/05/28 18:53:04 [RAG] BM25 load: 103022 vectors, BM25 docs=102971
+2026/05/28 18:53:04 [RAG] Migration: détection ancien format float32 dans C:\Users\nicol\Desktop\Projet Parnasse\data/.rag_index.json.bin (taille 316483584 octets vs attendu 158241792)
+2026/05/28 18:53:04 [RAG] Ancien fichier float32 supprimé, création du nouveau format half-precision
+2026/05/28 18:53:04 [RAG] Vector store: building C:\Users\nicol\Desktop\Projet Parnasse\data/.rag_index.json.bin from cache (103022 vectors)...
+2026/05/28 18:53:04 [RAG] Vector store: 103022 vectors written as half-precision to C:\Users\nicol\Desktop\Projet Parnasse\data/.rag_index.json.bin
+2026/05/28 18:53:05 [RAG] Vector store ready: 103022 vectors (half-precision mmap: 150 MB, heap: 301 MB)
+2026/05/28 18:53:05 [RAG] Indexer initialisé avec 4 workers (tagger désactivé)
+2026/05/28 18:53:05 [RAG] Chunking émergent désactivé (λ=0.00)
+2026/05/28 18:53:05 [Jardinier] démarré — enrichissement sémantique automatique actif
+2026/05/28 18:53:05 [MAIN] Server listening on :8008
+2026/05/28 18:53:05 [MAIN] Starting Scanner API on :9999
+2026/05/28 18:53:05 [MEM] FreeOSMemory goroutine active (intervalle 5 min)
+2026/05/28 18:53:05 [ScannerAPI] listening on :9999
+2026/05/28 18:53:07 [RAG] Embedder pre-warmed
+2026/05/28 18:56:37 [Agent] ContextBuilder error: RAG search: embed: embed openai: Post "http://localhost:11434/v1/embeddings": dial tcp [::1]:11434: connectex: No connection could be made because the target machine actively refused it.
+2026/05/28 18:56:37 [Agent] Note non trouvée (761865b4-6deb-4e1b-bde8-9f7940999497/e9e0613d-b7e4-409f-b9dc-46d445ca365a): contexte insuffisant (libraryID/etagereID manquants dans la requête)
+2026/05/28 18:58:05 [MEM] FreeOSMemory: 3565 MB → 1481 MB (libéré 2084 MB)
+2026/05/28 18:58:22 [RAG] searchRRFGravity query="" gravity=0.5
+2026/05/28 18:58:22 [RAG] semantic search top score=0.7120883 (sem=0.68276566) for 186 results (half)
+2026/05/28 18:58:22 [RAG] semantic results count=100
+2026/05/28 18:58:22 [RAG] no BM25 results, fallback to semantic
+2026/05/28 18:58:22 [RAG] searchRRFGravity query="" gravity=0.5
+2026/05/28 18:58:22 [RAG] semantic search top score=0.7120883 (sem=0.68276566) for 186 results (half)
+2026/05/28 18:58:22 [RAG] semantic results count=100
+2026/05/28 18:58:22 [RAG] no BM25 results, fallback to semantic
+2026/05/28 18:58:22 [RAG] semantic search top score=0.6708494 (sem=0.62778044) for 1 results (half)
+2026/05/28 18:58:22 [Agent] Note non trouvée (761865b4-6deb-4e1b-bde8-9f7940999497/e9e0613d-b7e4-409f-b9dc-46d445ca365a): contexte insuffisant (libraryID/etagereID manquants dans la requête)

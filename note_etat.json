@@ -1,0 +1,4 @@
+{
+  "title": "État des corrections Geppetto — 1er juin",
+  "content": "# État des corrections — 1er juin\n\n## Fait\n- Dual-channel output : notes completes dans resultats, resume chat (colonne vertebrale)\n- Breadcrumbs : Calliope > Technique > Jardin dans tous les tool outputs\n- Densite de notes : (X notes) ou (vide) a chaque niveau hierarchique\n- Parsing V + >> : quand les deux sont presents, >> prime sur V\n- AUTO DONE contourne : goto nextIteration empeche detection prematuree\n- Renommage __xxx__ : toutes les constantes, migrations, messages nettoyes\n- Fallback resume : derniere pensee du modele si pas de V\n\n## Reste\n1. Navigation : le modele explore encore des etageres (vide)\n2. Rebuild index RAG : vieux vecteurs __xxx__ encore dans l'index (non bloquant)\n3. Nettoyage scripts temporaires dans coeur/\n\n## Prochaine etape\nInterface Flutter quand la navigation est stable. Le coeur tient."
+}

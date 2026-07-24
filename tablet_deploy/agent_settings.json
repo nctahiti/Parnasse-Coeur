@@ -1,0 +1,17 @@
+{
+  "provider": "cloud",
+  "model": "deepseek-chat",
+  "temperature": 0,
+  "cloud_consent": true,
+  "cloud_backend": "deepseek",
+  "max_iterations": 15,
+  "n_ctx": 8192,
+  "max_tokens": 8192,
+  "streaming": false,
+  "top_p": 0.9,
+  "top_k": 40,
+  "repeat_penalty": 1.1,
+  "n_gpu_layers": -1,
+  "n_threads": 4,
+  "seed": -1
+}

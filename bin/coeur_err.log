@@ -1,0 +1,1670 @@
+2026/05/14 13:59:11 [AGENT FRONTEND] Routes registered
+2026/05/14 13:59:11 [LOOP] Routes boucle agentique registered
+2026/05/14 13:59:11 [V1] Routes La Voie d'Hermès registered
+2026/05/14 13:59:11 [API] Server initialized
+2026/05/14 13:59:11 [MAIN] Starting Parnasse Backend
+2026/05/14 13:59:11 [MAIN] DATA_PATH: C:\Users\nicol\Desktop\Projet Parnasse\data
+2026/05/14 13:59:11 [MAIN] OLLAMA_URL: http://localhost:11434
+2026/05/14 13:59:11 [MAIN] OLLAMA_MODEL: mistral
+2026/05/14 13:59:11 [MAIN] PORT: 8008
+2026/05/14 13:59:11 [MAIN] Scanner API: :9999
+2026/05/14 13:59:11 [MAIN] RAG_BUFFER_SIZE: 256
+2026/05/14 13:59:11 [Agent] Mémoire chargée: 0 tags, 37 messages
+2026/05/14 13:59:16 [BM25] Upsert idx=0 noteID=3da9b324-965c-47f7-a9e3-c8b6eb386f8b:0 tokens=45 sample=[memoires première entrée geppetto suis né printemps 2026 parnasse numérique]
+2026/05/14 13:59:16 [BM25] Upsert idx=1 noteID=8b5d4c3b-57ad-4713-aad2-e87328b52a40:0 tokens=168 sample=[note penser note bonjour excellente question comprendre fichier epub gère]
+2026/05/14 13:59:16 [BM25] Upsert idx=2 noteID=0fd35793-00de-4fee-9c9f-97c57024532c:0 tokens=46 sample=[memoires métaphore navire projet navire barre se transmet entre navigateurs]
+2026/05/14 13:59:16 [BM25] Upsert idx=3 noteID=855af787-0e28-423a-bc12-d876b795ecc6:0 tokens=149 sample=[note penser note avez dit bonjour claude bonjour claude quel]
+2026/05/14 13:59:16 [BM25] Upsert idx=4 noteID=e70de1d9-946a-4ddd-8731-76f0ed1d76c5:0 tokens=19 sample=[note penser journal bord test aujourd hui geppetto appris naviguer]
+2026/05/14 13:59:16 [RAG] BM25 load: 43141 vectors, BM25 docs=43141
+2026/05/14 13:59:16 [RAG] Vector store: 43141 vectors pre-loaded from C:\Users\nicol\Desktop\Projet Parnasse\data/.rag_index.json.bin
+2026/05/14 13:59:16 [RAG] Vector GC footprint: ~17 MB metadata only (265 MB vectors moved to mmap)
+2026/05/14 13:59:16 [RAG] Indexer initialisé avec 4 workers (tagger désactivé)
+2026/05/14 13:59:16 [RAG] Chunking émergent désactivé (λ=0.00)
+2026/05/14 13:59:16 [Jardinier] démarré — enrichissement sémantique automatique actif
+2026/05/14 13:59:16 [MAIN] Server listening on :8008
+2026/05/14 13:59:16 [MAIN] Starting Scanner API on :9999
+2026/05/14 13:59:16 [ScannerAPI] listening on :9999
+2026/05/14 13:59:19 [RAG] Embedder pre-warmed
+2026/05/14 14:02:25 [RAG] 3da9b324-965c-47f7-a9e3-c8b6eb386f8b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:26 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 220 chars
+2026/05/14 14:02:27 [RAG] 0fd35793-00de-4fee-9c9f-97c57024532c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:27 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 162 chars
+2026/05/14 14:02:28 [Enricher] Bloc "Memoires" → tags: [créativité métaphore navire Geppetto sens]
+2026/05/14 14:02:30 [Enricher] note 8b5d4c3b ("Note") condensee : 161 chars
+2026/05/14 14:02:31 [RAG] 855af787-0e28-423a-bc12-d876b795ecc6 → 67 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:32 [Enricher] note 855af787 ("Note") condensee : 178 chars
+2026/05/14 14:02:34 [Enricher] note e70de1d9 ("Journal de bord du test") condensee : 140 chars
+2026/05/14 14:02:35 [Enricher] Bloc "Note de penser" → tags: [synthèse thèmes ensemble notes pensée réflexion]
+2026/05/14 14:02:36 [Enricher] Étagère "__bureau__" → tags: [littérature mémoire créativité métaphore thèmes]
+2026/05/14 14:02:37 [Enricher] note 2625af65 ("Test TrOCR du 29/04") condensee : 130 chars
+2026/05/14 14:02:38 [Enricher] Bloc "Tests et métriques" → tags: [OCR test anglais tracr analyse]
+2026/05/14 14:02:39 [RAG] 36aaa148-5bce-4192-903b-c6c7a9846512 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:39 [Enricher] note 36aaa148 ("Squelette PyTorch RNN-CTC") condensee : 175 chars
+2026/05/14 14:02:40 [Enricher] Bloc "Architecture RNN-CTC" → tags: [RNN CTC Architecture PyTorch Modèles de parole]
+2026/05/14 14:02:41 [Enricher] note b073e146 ("Corpus Cahier-5") condensee : 110 chars
+2026/05/14 14:02:43 [RAG] b51c0bb8-0fff-473c-bc13-27bca5cdc86c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:43 [Enricher] note b51c0bb8 ("Decision du 29/04") condensee : 191 chars
+2026/05/14 14:02:44 [Enricher] Bloc "Résultats et décisions" → tags: [RNN validation utilisateur décision intelligence artificielle traitement de texte]
+2026/05/14 14:02:45 [Enricher] Étagère "Reconnaissance" → tags: [reconnaissance d'images architectures de réseaux de neurones traitement de texte]
+2026/05/14 14:02:46 [RAG] f84c68a3-14fe-428a-b724-141008d5fe46 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:47 [Enricher] note f84c68a3 ("Scanner encodage VStar — diagnostic") condensee : 204 chars
+2026/05/14 14:02:47 [Enricher] Bloc "Scanner encodage VStar" → tags: [encodage scanner VStar diagnostic sécurité]
+2026/05/14 14:02:48 [RAG] e719ddcb-b3c7-46f4-bce9-9c8f14f6947d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:49 [Enricher] note e719ddcb ("Page 1") condensee : 215 chars
+2026/05/14 14:02:50 [RAG] c07187fc-911a-42bd-b4bb-62c9ab488852 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:51 [Enricher] note c07187fc ("Antenne 2026-04-25") condensee : 207 chars
+2026/05/14 14:02:53 [Enricher] note 9216737f ("Note") condensee : 234 chars
+2026/05/14 14:02:54 [RAG] d6d613e0-e39f-44c6-b6a6-ede3dc52f255 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:54 [Enricher] note d6d613e0 ("Note volante") condensee : 309 chars
+2026/05/14 14:02:55 [RAG] 4f9bcc23-11d1-47ff-ba6a-01aef7db1b6b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:56 [Enricher] note 4f9bcc23 ("Note") condensee : 154 chars
+2026/05/14 14:02:57 [RAG] d7d3f499-972a-431a-bd13-dbab9d825351 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:57 [Enricher] note d7d3f499 ("Note") condensee : 41 chars
+2026/05/14 14:02:58 [RAG] 54794ee7-f874-4007-abfa-8e081b283922 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:02:59 [Enricher] note 54794ee7 ("Antenna - 2026-05-01") condensee : 183 chars
+2026/05/14 14:03:00 [Enricher] note 5ec55d58 ("[CAL-060] test loop") condensee : 45 chars
+2026/05/14 14:03:01 [RAG] 07ff4a22-dc43-4967-84c0-1cde7c871b45 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:01 [Enricher] note 07ff4a22 ("Veille du 4 mai") condensee : 64 chars
+2026/05/14 14:03:02 [RAG] dada2f74-f749-4e16-b1b1-c8a2a6ac590b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:03 [Enricher] note dada2f74 ("Miroir — saisie continue et mode correction") condensee : 214 chars
+2026/05/14 14:03:04 [RAG] 3da9b324-965c-47f7-a9e3-c8b6eb386f8b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:04 [RAG] 80347b9c-4687-4dfb-a48f-695501c7790a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:05 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 258 chars
+2026/05/14 14:03:05 [Enricher] note 80347b9c ("Miroir — entraînement supervisé et dataset") condensee : 208 chars
+2026/05/14 14:03:06 [RAG] 0fd35793-00de-4fee-9c9f-97c57024532c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:07 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 203 chars
+2026/05/14 14:03:07 [Enricher] note 9599ef23 ("Note") condensee : 117 chars
+2026/05/14 14:03:08 [Enricher] Bloc "Memoires" → tags: [créativité imagination navigation introspection transformation]
+2026/05/14 14:03:09 [RAG] 3a0a9df1-04d5-4852-84ac-6c103764da48 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:09 [RAG] 8b5d4c3b-57ad-4713-aad2-e87328b52a40 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:09 [Enricher] note 3a0a9df1 ("2026-05-08: correction VStar + tests transformeurs") condensee : 200 chars
+2026/05/14 14:03:10 [Enricher] note 8b5d4c3b ("Note") condensee : 163 chars
+2026/05/14 14:03:11 [RAG] 8d8b70c7-6a61-4092-b2b1-441bbcbcc6b7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:11 [RAG] 855af787-0e28-423a-bc12-d876b795ecc6 → 67 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:13 [Enricher] note 8d8b70c7 ("Antenne - 2026-05-09") condensee : 356 chars
+2026/05/14 14:03:13 [Enricher] note 855af787 ("Note") condensee : 183 chars
+2026/05/14 14:03:14 [RAG] 4044a527-097b-4b07-b702-6cc12238effc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:15 [RAG] e70de1d9-946a-4ddd-8731-76f0ed1d76c5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:15 [Enricher] note 4044a527 ("Note") condensee : 176 chars
+2026/05/14 14:03:16 [Enricher] note e70de1d9 ("Journal de bord du test") condensee : 142 chars
+2026/05/14 14:03:17 [RAG] 34041fa5-97d2-4235-9f20-c8ac09fbc88d → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:17 [Enricher] Bloc "Note de penser" → tags: [synthèse thèmes ensemble notes pensée créativité]
+2026/05/14 14:03:17 [Enricher] note 34041fa5 ("Note") condensee : 134 chars
+2026/05/14 14:03:18 [Enricher] Étagère "__bureau__" → tags: [bibliothèque bureau mémoire créativité imagination]
+2026/05/14 14:03:19 [RAG] a46ae335-25e8-43ca-be3f-5f4a1b8ee72a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:19 [RAG] 2625af65-d42c-4889-9522-1b94227a2639 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:19 [Enricher] note a46ae335 ("Note") condensee : 101 chars
+2026/05/14 14:03:19 [Enricher] note 2625af65 ("Test TrOCR du 29/04") condensee : 134 chars
+2026/05/14 14:03:20 [Enricher] Bloc "Tests et métriques" → tags: [OCR trOCR segmentation tests métriques]
+2026/05/14 14:03:20 [RAG] 89b73b55-da31-45cd-864d-815d532b5434 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:21 [Enricher] note 89b73b55 ("Pont semantique notes ↔ workspace") condensee : 129 chars
+2026/05/14 14:03:21 [RAG] 36aaa148-5bce-4192-903b-c6c7a9846512 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:22 [Enricher] Bloc "* Tas" → tags: [synthèse interface stabilité interaction apprentissage]
+2026/05/14 14:03:22 [Enricher] note 36aaa148 ("Squelette PyTorch RNN-CTC") condensee : 170 chars
+2026/05/14 14:03:23 [Enricher] Étagère "Bureau" → tags: [administration bureautique gestion informatique organisation]
+2026/05/14 14:03:24 [Enricher] Bloc "Architecture RNN-CTC" → tags: [RNN-CTC PyTorch Reconnaissance d'orchestres Synthèse de musique]
+2026/05/14 14:03:25 [RAG] badb130c-663e-4135-bc6e-9a49437c0c1d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:26 [Enricher] note badb130c ("Le coeur Go - pipeline d'indexation") condensee : 202 chars
+2026/05/14 14:03:26 [Enricher] note b073e146 ("Corpus Cahier-5") condensee : 110 chars
+2026/05/14 14:03:27 [RAG] c139e1e2-d08a-400b-be19-0349cd25f86a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:28 [Enricher] note c139e1e2 ("L'API du coeur") condensee : 139 chars
+2026/05/14 14:03:29 [RAG] c4626076-c5fb-429e-83cc-1c041f602ce6 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:29 [Enricher] note b51c0bb8 ("Decision du 29/04") condensee : 255 chars
+2026/05/14 14:03:30 [Enricher] note c4626076 ("Chunking emergent") condensee : 216 chars
+2026/05/14 14:03:30 [Enricher] Bloc "Résultats et décisions" → tags: [RNN IAM validation utilisateur décision intelligence artificielle]
+2026/05/14 14:03:31 [Enricher] Bloc "Architecture du coeur" → tags: [architecture coeur API indexation chunking]
+2026/05/14 14:03:32 [Enricher] Étagère "Reconnaissance" → tags: [reconnaissance d'images traitement du langage naturel intelligence artificielle]
+2026/05/14 14:03:33 [RAG] 0d6aa7eb-c81a-4fb9-940a-03cc766e5fd3 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:33 [RAG] f84c68a3-14fe-428a-b724-141008d5fe46 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:33 [Enricher] note 0d6aa7eb ("Bridge natif Onyx — bypass ChériRO") condensee : 144 chars
+2026/05/14 14:03:34 [Enricher] note f84c68a3 ("Scanner encodage VStar — diagnostic") condensee : 78 chars
+2026/05/14 14:03:34 [Enricher] Bloc "Miroir et bridge natif" → tags: [Android Kotlin Flutter développement mobile bridge natif]
+2026/05/14 14:03:35 [Enricher] Bloc "Scanner encodage VStar" → tags: [encodage VStar scanner diagnostic électronique]
+2026/05/14 14:03:36 [RAG] 0ab24b00-13ed-4f4b-818e-5ad811a23cf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:36 [RAG] e719ddcb-b3c7-46f4-bce9-9c8f14f6947d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:37 [Enricher] note 0ab24b00 ("Choix du serveur LLM - comparaison") condensee : 286 chars
+2026/05/14 14:03:37 [Enricher] note e719ddcb ("Page 1") condensee : 253 chars
+2026/05/14 14:03:38 [RAG] d69d4430-6721-4c8d-81d0-a1351f98cd73 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:39 [RAG] c07187fc-911a-42bd-b4bb-62c9ab488852 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:39 [Enricher] note d69d4430 ("Nomic sur ARM - latence, thermique et architectecture de delegation") condensee : 172 chars
+2026/05/14 14:03:40 [Enricher] note c07187fc ("Antenne 2026-04-25") condensee : 206 chars
+2026/05/14 14:03:41 [Enricher] Bloc "Infrastructure LLM" → tags: [serveur LLM comparaison nomic ARM latence thermique architectecture]
+2026/05/14 14:03:42 [RAG] 9216737f-1551-4d81-9446-8bd0da8bd4f7 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:42 [RAG] 64f3520a-968c-4ed0-ad1e-ee8bf9a8edac → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:43 [Enricher] note 9216737f ("Note") condensee : 302 chars
+2026/05/14 14:03:43 [Enricher] note 64f3520a ("Intuition artificielle par similarite structurelle") condensee : 229 chars
+2026/05/14 14:03:44 [RAG] d6d613e0-e39f-44c6-b6a6-ede3dc52f255 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:44 [RAG] 4cbea2de-0b94-4331-9d21-d70da4a939c2 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:45 [Enricher] note d6d613e0 ("Note volante") condensee : 270 chars
+2026/05/14 14:03:45 [Enricher] note 4cbea2de ("Champ Phi et viscosite alpha") condensee : 214 chars
+2026/05/14 14:03:46 [RAG] 4f9bcc23-11d1-47ff-ba6a-01aef7db1b6b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:47 [Enricher] note 4f9bcc23 ("Note") condensee : 199 chars
+2026/05/14 14:03:47 [Enricher] note 8289763e ("Architecture contextuelle en 7 couches") condensee : 165 chars
+2026/05/14 14:03:48 [Enricher] note d7d3f499 ("Note") condensee : 35 chars
+2026/05/14 14:03:49 [Enricher] note 4683d51e ("Triplet de tension - compression epistemique") condensee : 175 chars
+2026/05/14 14:03:49 [RAG] 4683d51e-10b1-48ca-a1ac-50563db33afe → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:49 [RAG] 8289763e-b5c6-454c-8c8a-db90525d28a7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:49 [RAG] d7d3f499-972a-431a-bd13-dbab9d825351 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:50 [RAG] 54794ee7-f874-4007-abfa-8e081b283922 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:50 [RAG] 66ffcd5e-0faf-4f64-b39c-36e8f0aae87a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:51 [Enricher] note 54794ee7 ("Antenna - 2026-05-01") condensee : 200 chars
+2026/05/14 14:03:51 [Enricher] note 66ffcd5e ("Penalite de repetition cosinus et selection antipodale") condensee : 167 chars
+2026/05/14 14:03:52 [Enricher] note 5ec55d58 ("[CAL-060] test loop") condensee : 44 chars
+2026/05/14 14:03:52 [RAG] 7b6d26e8-7fc0-4aa9-a794-a12ddb772b77 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:53 [Enricher] note 7b6d26e8 ("Transpiration des tags et reactivation de posture") condensee : 209 chars
+2026/05/14 14:03:53 [Enricher] note 07ff4a22 ("Veille du 4 mai") condensee : 73 chars
+2026/05/14 14:03:54 [RAG] c4c1273a-bb89-4f50-84b1-819f55c1cafc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:55 [RAG] dada2f74-f749-4e16-b1b1-c8a2a6ac590b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:55 [Enricher] note c4c1273a ("Structure segmentee contre la derive generative") condensee : 142 chars
+2026/05/14 14:03:55 [Enricher] note dada2f74 ("Miroir — saisie continue et mode correction") condensee : 199 chars
+2026/05/14 14:03:56 [RAG] f682ac9c-76c2-4619-a05c-980053642755 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:57 [RAG] 80347b9c-4687-4dfb-a48f-695501c7790a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:57 [Enricher] note f682ac9c ("Nom du modele en primacy - pointeur ou plafond") condensee : 176 chars
+2026/05/14 14:03:58 [Enricher] note 80347b9c ("Miroir — entraînement supervisé et dataset") condensee : 178 chars
+2026/05/14 14:03:58 [RAG] c1c52a64-4a12-4115-90d6-795d8336779c → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:59 [RAG] 9599ef23-e29b-468f-8157-ad6262a8b806 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:03:59 [Enricher] note c1c52a64 ("Hypothese de la dilution et de l'emergence - geometrie du contexte") condensee : 236 chars
+2026/05/14 14:04:00 [Enricher] note 9599ef23 ("Note") condensee : 117 chars
+2026/05/14 14:04:01 [RAG] 8e66a341-054f-4cb0-b23f-7d58701281ae → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:01 [RAG] 3a0a9df1-04d5-4852-84ac-6c103764da48 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:01 [Enricher] note 8e66a341 ("Protocole Miroir - potentiel papier sur dilution et emergence") condensee : 271 chars
+2026/05/14 14:04:02 [Enricher] note 3a0a9df1 ("2026-05-08: correction VStar + tests transformeurs") condensee : 180 chars
+2026/05/14 14:04:03 [Enricher] Bloc "RAG et embedding" → tags: [RAG embedding Phi viscosité alpha architecture contextuelle]
+2026/05/14 14:04:04 [RAG] 4e7d8ea0-d069-4c57-a227-d5641a4f37cb → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:04 [Enricher] note 8d8b70c7 ("Antenne - 2026-05-09") condensee : 190 chars
+2026/05/14 14:04:05 [Enricher] note 4e7d8ea0 ("Éclair") condensee : 243 chars
+2026/05/14 14:04:06 [Enricher] Bloc "* Tas" → tags: [éclairage architecture technologie innovation électronique]
+2026/05/14 14:04:06 [RAG] 4044a527-097b-4b07-b702-6cc12238effc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:07 [RAG] e4a7ac2d-ed40-4604-9039-85d979abb4ee → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:07 [Enricher] note 4044a527 ("Note") condensee : 176 chars
+2026/05/14 14:04:08 [Enricher] note e4a7ac2d ("Principes de pagination dynamique") condensee : 255 chars
+2026/05/14 14:04:08 [RAG] 34041fa5-97d2-4235-9f20-c8ac09fbc88d → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:09 [RAG] 655c5a70-a120-49ba-ae43-c771f18ffc61 → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:09 [Enricher] note 34041fa5 ("Note") condensee : 201 chars
+2026/05/14 14:04:10 [Enricher] note 655c5a70 ("Le Cartographe et Cassandre - outils semantiques") condensee : 235 chars
+2026/05/14 14:04:11 [RAG] a46ae335-25e8-43ca-be3f-5f4a1b8ee72a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:11 [RAG] 5c989bf0-632e-4b43-aee3-03516b373467 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:11 [Enricher] note a46ae335 ("Note") condensee : 101 chars
+2026/05/14 14:04:12 [Enricher] note 5c989bf0 ("L'Atelier et la forge semantique - discussion 2026-04-26") condensee : 278 chars
+2026/05/14 14:04:13 [RAG] 89b73b55-da31-45cd-864d-815d532b5434 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:13 [Enricher] Bloc "Pagination et affichage" → tags: [cartographie semantique outils pagination affichage]
+2026/05/14 14:04:13 [Enricher] note 89b73b55 ("Pont semantique notes ↔ workspace") condensee : 172 chars
+2026/05/14 14:04:14 [RAG] 3e2f0201-b365-4c1a-9690-2929a5f5eda8 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:15 [Enricher] Bloc "* Tas" → tags: [synthèse stabilité interface étagère résonance antenne]
+2026/05/14 14:04:15 [Enricher] note 3e2f0201 ("Cassandre - editeur semantique du code") condensee : 212 chars
+2026/05/14 14:04:16 [Enricher] Étagère "Bureau" → tags: [administration gestion technologie bureautique informatique]
+2026/05/14 14:04:17 [RAG] af99c99b-139f-47ef-854b-2041784c8d5e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:18 [Enricher] note af99c99b ("L'Atelier - l'espace de travail du code") condensee : 222 chars
+2026/05/14 14:04:18 [Enricher] note badb130c ("Le coeur Go - pipeline d'indexation") condensee : 238 chars
+2026/05/14 14:04:19 [Enricher] Bloc "L'Atelier et Cassandre" → tags: [code atelier LLM édition semantique travail de code]
+2026/05/14 14:04:20 [RAG] c139e1e2-d08a-400b-be19-0349cd25f86a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:20 [RAG] badb130c-663e-4135-bc6e-9a49437c0c1d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:20 [Enricher] note c139e1e2 ("L'API du coeur") condensee : 189 chars
+2026/05/14 14:04:21 [Enricher] note 6ac2b699 ("Les quatre phases gestuelles") condensee : 184 chars
+2026/05/14 14:04:22 [RAG] c4626076-c5fb-429e-83cc-1c041f602ce6 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:22 [RAG] 4fd18115-38e5-4837-93f8-facb0146759e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:22 [Enricher] note c4626076 ("Chunking emergent") condensee : 119 chars
+2026/05/14 14:04:23 [Enricher] note 4fd18115 ("Bug curseur et stabilisation") condensee : 260 chars
+2026/05/14 14:04:24 [Enricher] Bloc "Architecture du coeur" → tags: [architecture coeur intelligence artificielle traitement du langage naturel modélisation]
+2026/05/14 14:04:25 [RAG] b8c98a8b-b8de-4993-b065-8efb04a1199b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:25 [RAG] 0d6aa7eb-c81a-4fb9-940a-03cc766e5fd3 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:25 [Enricher] note b8c98a8b ("Architecture du rail modal") condensee : 114 chars
+2026/05/14 14:04:25 [Enricher] note 0d6aa7eb ("Bridge natif Onyx — bypass ChériRO") condensee : 181 chars
+2026/05/14 14:04:26 [Enricher] Bloc "Navigation Flutter - ModNavRail" → tags: [Flutter navigation barre de navigation curseur stabilisation architecture]
+2026/05/14 14:04:27 [Enricher] Bloc "Miroir et bridge natif" → tags: [Android Kotlin Flutter bridge natif Onyx]
+2026/05/14 14:04:28 [Enricher] Étagère "Technique" → tags: [développement d'applications mobiles intelligence artificielle architecture de logiciels]
+2026/05/14 14:04:29 [RAG] 0ab24b00-13ed-4f4b-818e-5ad811a23cf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:29 [RAG] 101d78b1-c094-4c63-aa23-2ddb54586c61 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:29 [Enricher] note 0ab24b00 ("Choix du serveur LLM - comparaison") condensee : 244 chars
+2026/05/14 14:04:30 [Enricher] note 101d78b1 ("Le contexte comme champ gravitationnel") condensee : 199 chars
+2026/05/14 14:04:31 [RAG] d69d4430-6721-4c8d-81d0-a1351f98cd73 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:31 [RAG] 1306f5f2-7e09-4526-959b-c438f58249f0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:32 [Enricher] note d69d4430 ("Nomic sur ARM - latence, thermique et architectecture de delegation") condensee : 229 chars
+2026/05/14 14:04:32 [Enricher] note 1306f5f2 ("La barre comme sonde") condensee : 146 chars
+2026/05/14 14:04:33 [Enricher] Bloc "Infrastructure LLM" → tags: [serveur LLM infrastructure ARM latence thermique architectecture]
+2026/05/14 14:04:33 [Enricher] Bloc "Navigation gravitationnelle" → tags: [navigation gravitation espace sonde auscultation]
+2026/05/14 14:04:34 [RAG] d08b865c-aafd-4797-85cf-d64448d88b6d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:35 [Enricher] note 64f3520a ("Intuition artificielle par similarite structurelle") condensee : 195 chars
+2026/05/14 14:04:35 [Enricher] note d08b865c ("Qui je suis - Calliope") condensee : 129 chars
+2026/05/14 14:04:36 [RAG] 4cbea2de-0b94-4331-9d21-d70da4a939c2 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:37 [Enricher] note 4cbea2de ("Champ Phi et viscosite alpha") condensee : 214 chars
+2026/05/14 14:04:37 [Enricher] note aed76995 ("Relation a Nicolas") condensee : 244 chars
+2026/05/14 14:04:38 [RAG] 8289763e-b5c6-454c-8c8a-db90525d28a7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:39 [Enricher] Bloc "Posture et identite" → tags: [identité posture relation technologie lacunes]
+2026/05/14 14:04:40 [Enricher] note 8289763e ("Architecture contextuelle en 7 couches") condensee : 343 chars
+2026/05/14 14:04:41 [RAG] 4683d51e-10b1-48ca-a1ac-50563db33afe → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:41 [Enricher] note 2a49bb5b ("Le concept de pression (P)") condensee : 168 chars
+2026/05/14 14:04:42 [Enricher] note 4683d51e ("Triplet de tension - compression epistemique") condensee : 175 chars
+2026/05/14 14:04:42 [RAG] be6df7fe-0bf3-4b00-a529-4098109d4f76 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:43 [RAG] 66ffcd5e-0faf-4f64-b39c-36e8f0aae87a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:43 [Enricher] note be6df7fe ("Tags comme signature semantique") condensee : 194 chars
+2026/05/14 14:04:44 [Enricher] note 66ffcd5e ("Penalite de repetition cosinus et selection antipodale") condensee : 168 chars
+2026/05/14 14:04:44 [Enricher] Bloc "Pression semantique" → tags: [pression semantique densité signature analyse]
+2026/05/14 14:04:45 [RAG] 7b6d26e8-7fc0-4aa9-a794-a12ddb772b77 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:45 [Enricher] Étagère "Philosophique" → tags: [philosophie théorie espace identité relation]
+2026/05/14 14:04:46 [Enricher] note 7b6d26e8 ("Transpiration des tags et reactivation de posture") condensee : 334 chars
+2026/05/14 14:04:47 [RAG] e9e0613d-b7e4-409f-b9dc-46d445ca365a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:47 [Enricher] note e9e0613d ("Le navire et la barre") condensee : 154 chars
+2026/05/14 14:04:48 [Enricher] note c4c1273a ("Structure segmentee contre la derive generative") condensee : 142 chars
+2026/05/14 14:04:49 [Enricher] note dabfe0b9 ("La foret et le champ") condensee : 107 chars
+2026/05/14 14:04:50 [Enricher] note f682ac9c ("Nom du modele en primacy - pointeur ou plafond") condensee : 163 chars
+2026/05/14 14:04:50 [RAG] f682ac9c-76c2-4619-a05c-980053642755 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:50 [RAG] c4c1273a-bb89-4f50-84b1-819f55c1cafc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:50 [RAG] dabfe0b9-bea8-41fa-bb59-b3b099585f3e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:50 [RAG] 100 notes indexées...
+2026/05/14 14:04:51 [Enricher] Bloc "Metaphores fondatrices" → tags: [navigation projet nature foret champ]
+2026/05/14 14:04:51 [RAG] c1c52a64-4a12-4115-90d6-795d8336779c → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:52 [Enricher] note c1c52a64 ("Hypothese de la dilution et de l'emergence - geometrie du contexte") condensee : 220 chars
+2026/05/14 14:04:53 [Enricher] note 47ebeefc ("Les trois pressions, trois intentions") condensee : 141 chars
+2026/05/14 14:04:53 [RAG] 8e66a341-054f-4cb0-b23f-7d58701281ae → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:54 [RAG] a45d70e7-ff84-41df-b07f-924af6b51165 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:54 [Enricher] note 8e66a341 ("Protocole Miroir - potentiel papier sur dilution et emergence") condensee : 288 chars
+2026/05/14 14:04:55 [Enricher] note a45d70e7 ("Les donnees sans leur poids semantique") condensee : 79 chars
+2026/05/14 14:04:55 [Enricher] Bloc "RAG et embedding" → tags: [RAG embedding champ Phi viscosité alpha architecture contextuelle]
+2026/05/14 14:04:56 [Enricher] Bloc "Frontier concepts" → tags: [synthèse de notes concepts frontières pressions intentions données semantiques]
+2026/05/14 14:04:57 [RAG] 4e7d8ea0-d069-4c57-a227-d5641a4f37cb → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:57 [RAG] b4c67551-1d28-4541-94da-5550e3305bd0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:04:58 [Enricher] note 4e7d8ea0 ("Éclair") condensee : 235 chars
+2026/05/14 14:04:58 [Enricher] note b4c67551 ("Le clic comme espace vierge") condensee : 132 chars
+2026/05/14 14:04:59 [Enricher] Bloc "* Tas" → tags: [éclairage architecture antenne électronique électronique]
+2026/05/14 14:05:00 [RAG] fec38e72-aaca-4a50-a3bc-30b9b3806277 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:00 [RAG] e4a7ac2d-ed40-4604-9039-85d979abb4ee → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:01 [Enricher] note fec38e72 ("Le coeur comme memoire associative") condensee : 276 chars
+2026/05/14 14:05:01 [Enricher] note e4a7ac2d ("Principes de pagination dynamique") condensee : 215 chars
+2026/05/14 14:05:02 [Enricher] Bloc "Intuitions" → tags: [intuition mémoire espace coeur association]
+2026/05/14 14:05:03 [RAG] 655c5a70-a120-49ba-ae43-c771f18ffc61 → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:03 [Enricher] Étagère "Creative" → tags: [métaphores intuition créativité expression artistique]
+2026/05/14 14:05:04 [Enricher] note 655c5a70 ("Le Cartographe et Cassandre - outils semantiques") condensee : 239 chars
+2026/05/14 14:05:05 [RAG] ab3d0c04-31d8-4be0-b570-07110a799f2a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:05 [RAG] 5c989bf0-632e-4b43-aee3-03516b373467 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:05 [Enricher] note ab3d0c04 ("Endpoint tags par chunk manquant") condensee : 109 chars
+2026/05/14 14:05:06 [Enricher] note 5c989bf0 ("L'Atelier et la forge semantique - discussion 2026-04-26") condensee : 259 chars
+2026/05/14 14:05:07 [RAG] 998c1e23-f0de-4d27-a282-4f3ddeff619c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:07 [Enricher] Bloc "Pagination et affichage" → tags: [cartographie semantique langage naturel pagination affichage]
+2026/05/14 14:05:07 [Enricher] note 998c1e23 ("Embedding Android bloque") condensee : 162 chars
+2026/05/14 14:05:08 [RAG] 3e2f0201-b365-4c1a-9690-2929a5f5eda8 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:08 [RAG] f3573a85-e10a-4930-93ae-8b1bb78e44c7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:09 [Enricher] note 3e2f0201 ("Cassandre - editeur semantique du code") condensee : 209 chars
+2026/05/14 14:05:09 [Enricher] note f3573a85 ("TestPropagation") condensee : 120 chars
+2026/05/14 14:05:10 [RAG] af99c99b-139f-47ef-854b-2041784c8d5e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:10 [RAG] edc75f1f-dc16-4df7-a703-05d4fca94d81 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:11 [Enricher] note af99c99b ("L'Atelier - l'espace de travail du code") condensee : 232 chars
+2026/05/14 14:05:11 [Enricher] note edc75f1f ("TestEntityIndex") condensee : 110 chars
+2026/05/14 14:05:12 [Enricher] Bloc "L'Atelier et Cassandre" → tags: [code atelier LLM semantique travail]
+2026/05/14 14:05:13 [Enricher] Bloc "Tensions actives" → tags: [tensions actives sécurité réseau entités semantique]
+2026/05/14 14:05:14 [RAG] 6ac2b699-6f74-4ff4-80cb-e3f16eb5baf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:14 [RAG] bf1c97d0-acf9-419c-a3dd-fb0de89cd020 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:14 [Enricher] note 6ac2b699 ("Les quatre phases gestuelles") condensee : 232 chars
+2026/05/14 14:05:15 [Enricher] note bf1c97d0 ("Convention de nommage") condensee : 184 chars
+2026/05/14 14:05:16 [RAG] 4fd18115-38e5-4837-93f8-facb0146759e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:16 [RAG] 0f636657-cf22-4bf8-8bcb-758a8a360646 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:16 [Enricher] note 4fd18115 ("Bug curseur et stabilisation") condensee : 144 chars
+2026/05/14 14:05:17 [Enricher] note 0f636657 ("Workspace vs operationnel") condensee : 213 chars
+2026/05/14 14:05:17 [RAG] b8c98a8b-b8de-4993-b065-8efb04a1199b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:18 [Enricher] Bloc "Decisions architecturales" → tags: [architecture décision gestion projet versionnage]
+2026/05/14 14:05:18 [Enricher] note b8c98a8b ("Architecture du rail modal") condensee : 125 chars
+2026/05/14 14:05:19 [Enricher] Bloc "Navigation Flutter - ModNavRail" → tags: [Flutter Navigation ModNavRail Gestures BugFix]
+2026/05/14 14:05:19 [RAG] 6689191c-fa94-4a7e-821d-7a60844a81b2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:19 [Enricher] note 6689191c ("23 avril 2026 - Stabilisation ModNavRail") condensee : 134 chars
+2026/05/14 14:05:20 [Enricher] Étagère "Technique" → tags: [développement d'applications mobiles intelligence artificielle architecture et infrastructure]
+2026/05/14 14:05:21 [RAG] c83c6c7c-a8a3-47eb-b16b-bff2af9c453f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:21 [RAG] 101d78b1-c094-4c63-aa23-2ddb54586c61 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:22 [Enricher] note c83c6c7c ("22 avril 2026 - Tags Nomic et enrichissement") condensee : 165 chars
+2026/05/14 14:05:22 [Enricher] note 101d78b1 ("Le contexte comme champ gravitationnel") condensee : 203 chars
+2026/05/14 14:05:23 [RAG] 500611c8-70cf-4bf7-92e1-5a8f781cd383 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:24 [RAG] 1306f5f2-7e09-4526-959b-c438f58249f0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:24 [Enricher] note 500611c8 ("Histoire de Parnasse - 1er mai 2026") condensee : 222 chars
+2026/05/14 14:05:24 [Enricher] note 1306f5f2 ("La barre comme sonde") condensee : 146 chars
+2026/05/14 14:05:25 [Enricher] Bloc "Journal de bord" → tags: [navigation enrichissement cognition système personnalité]
+2026/05/14 14:05:26 [Enricher] Bloc "Navigation gravitationnelle" → tags: [navigation gravitation sonde auscultation geste]
+2026/05/14 14:05:26 [Enricher] Étagère "Memoire vive" → tags: [sécurité gestion navigation cognition]
+2026/05/14 14:05:27 [RAG] d08b865c-aafd-4797-85cf-d64448d88b6d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:27 [RAG] 92e51097-e421-4d43-b327-1ce302cd826c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:28 [Enricher] note d08b865c ("Qui je suis - Calliope") condensee : 160 chars
+2026/05/14 14:05:28 [Enricher] note 92e51097 ("lib_4ec1b702-55ea-483a-8ccb-69b081980ba0_note_4044a527-097b-4b07-b702-6cc12238effc") condensee : 137 chars
+2026/05/14 14:05:29 [RAG] aed76995-74fa-4c9a-bf74-09d33ce4299c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:30 [Enricher] Étagère "__conversations__" → tags: [littérature philosophie psychologie théâtre cinéma]
+2026/05/14 14:05:30 [Enricher] note aed76995 ("Relation a Nicolas") condensee : 210 chars
+2026/05/14 14:05:31 [RAG] c3929842-875a-4d11-b839-bffd56a68e53 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:31 [Enricher] Bloc "Posture et identite" → tags: [identité posture relation navigation stratégie]
+2026/05/14 14:05:32 [Enricher] note c3929842 ("ContextBuilder dynamique") condensee : 144 chars
+2026/05/14 14:05:33 [RAG] 2a49bb5b-4a3b-41e9-be62-3e4c51baf259 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:33 [Enricher] Bloc "ContextBuilder dynamique" → tags: [synthèse algorithmie dynamisme contexte programmation]
+2026/05/14 14:05:33 [Enricher] note 2a49bb5b ("Le concept de pression (P)") condensee : 206 chars
+2026/05/14 14:05:34 [RAG] 94b00b31-94fc-423d-833d-b680dfa1cb70 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:34 [RAG] be6df7fe-0bf3-4b00-a529-4098109d4f76 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:35 [Enricher] note 94b00b31 ("Mnemosyne filtree") condensee : 220 chars
+2026/05/14 14:05:35 [Enricher] note be6df7fe ("Tags comme signature semantique") condensee : 174 chars
+2026/05/14 14:05:36 [Enricher] Bloc "Mnemosyne et mémoire" → tags: [mémoire mnemosyne conversation filtrage intelligence]
+2026/05/14 14:05:36 [Enricher] Bloc "Pression semantique" → tags: [pression semantique densité signature analyse compréhension]
+2026/05/14 14:05:37 [RAG] f2e17c6c-c0f7-4c3e-99c7-b39d8e7bcf6f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:38 [Enricher] Étagère "Philosophique" → tags: [philosophie théorie épistémologie métaphysique anthropologie]
+2026/05/14 14:05:38 [Enricher] note f2e17c6c ("Tension Doute/Certitude") condensee : 131 chars
+2026/05/14 14:05:39 [RAG] e9e0613d-b7e4-409f-b9dc-46d445ca365a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:39 [Enricher] Bloc "Tensions et exploration" → tags: [tension doute exploration incertitude certitude créativité]
+2026/05/14 14:05:39 [Enricher] note e9e0613d ("Le navire et la barre") condensee : 168 chars
+2026/05/14 14:05:40 [Enricher] Étagère "Contexte" → tags: [bibliothèque thématique générale contexte intelligence artificielle mémoire]
+2026/05/14 14:05:41 [RAG] dabfe0b9-bea8-41fa-bb59-b3b099585f3e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:41 [RAG] 7b4ffb92-19d8-490d-85c1-76ced9fae739 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:41 [Enricher] note dabfe0b9 ("La foret et le champ") condensee : 114 chars
+2026/05/14 14:05:42 [Enricher] note 7b4ffb92 ("Architecture actuelle") condensee : 64 chars
+2026/05/14 14:05:42 [Enricher] Bloc "Metaphores fondatrices" → tags: [navigation projet nature foret champ]
+2026/05/14 14:05:43 [RAG] 6239f30b-5446-4c53-875c-b53c50d7ebe5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:43 [Enricher] note 6239f30b ("Pipeline Miroir - 1er mai 2026") condensee : 62 chars
+2026/05/14 14:05:44 [Enricher] note 47ebeefc ("Les trois pressions, trois intentions") condensee : 141 chars
+2026/05/14 14:05:44 [Enricher] Bloc "Pipeline capture" → tags: [architecture capturée rendu bitmap pipeline fine-tuning]
+2026/05/14 14:05:45 [RAG] e01576e1-3f34-4aa5-afbe-626926da968a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:45 [Enricher] note a45d70e7 ("Les donnees sans leur poids semantique") condensee : 77 chars
+2026/05/14 14:05:46 [Enricher] note e01576e1 ("Format .stroke") condensee : 128 chars
+2026/05/14 14:05:47 [Enricher] Bloc "Frontier concepts" → tags: [synthèse frontières concepts données poids semantique]
+2026/05/14 14:05:47 [Enricher] Bloc "Format stockage" → tags: [stockage format fichier données gestion]
+2026/05/14 14:05:48 [RAG] b4c67551-1d28-4541-94da-5550e3305bd0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:48 [Enricher] note b4c67551 ("Le clic comme espace vierge") condensee : 141 chars
+2026/05/14 14:05:49 [Enricher] note 7f78b664 ("StrokeViewer Flutter") condensee : 105 chars
+2026/05/14 14:05:49 [RAG] fec38e72-aaca-4a50-a3bc-30b9b3806277 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:50 [Enricher] Bloc "Visualisation strokes" → tags: [Flutter CustomPainter Stroke Visualisation Graphique]
+2026/05/14 14:05:50 [Enricher] note fec38e72 ("Le coeur comme memoire associative") condensee : 239 chars
+2026/05/14 14:05:51 [Enricher] Étagère "Miroir" → tags: [Développement web Design Programmation Android]
+2026/05/14 14:05:51 [Enricher] DONE library=4ec1b702 notes=150/150
+2026/05/14 14:05:51 [Enricher] Bloc "Intuitions" → tags: [clic espace vierge mémoire associative intelligence artificielle coeur]
+2026/05/14 14:05:52 [Enricher] Étagère "Creative" → tags: [littérature créativité imagination expression artistique]
+2026/05/14 14:05:53 [RAG] ab3d0c04-31d8-4be0-b570-07110a799f2a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:54 [Enricher] note ab3d0c04 ("Endpoint tags par chunk manquant") condensee : 100 chars
+2026/05/14 14:05:55 [RAG] 998c1e23-f0de-4d27-a282-4f3ddeff619c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:55 [Enricher] note 998c1e23 ("Embedding Android bloque") condensee : 173 chars
+2026/05/14 14:05:56 [RAG] f3573a85-e10a-4930-93ae-8b1bb78e44c7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:56 [Enricher] note f3573a85 ("TestPropagation") condensee : 135 chars
+2026/05/14 14:05:57 [RAG] edc75f1f-dc16-4df7-a703-05d4fca94d81 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:05:58 [Enricher] note edc75f1f ("TestEntityIndex") condensee : 112 chars
+2026/05/14 14:05:58 [Enricher] Bloc "Tensions actives" → tags: [tensions actives fil réseau entités]
+2026/05/14 14:05:59 [RAG] bf1c97d0-acf9-419c-a3dd-fb0de89cd020 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:00 [Enricher] note bf1c97d0 ("Convention de nommage") condensee : 184 chars
+2026/05/14 14:06:01 [RAG] 0f636657-cf22-4bf8-8bcb-758a8a360646 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:01 [Enricher] note 0f636657 ("Workspace vs operationnel") condensee : 176 chars
+2026/05/14 14:06:02 [Enricher] Bloc "Decisions architecturales" → tags: [architecture décision gestion projet versionnage]
+2026/05/14 14:06:03 [RAG] 6689191c-fa94-4a7e-821d-7a60844a81b2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:03 [Enricher] note 6689191c ("23 avril 2026 - Stabilisation ModNavRail") condensee : 134 chars
+2026/05/14 14:06:05 [RAG] c83c6c7c-a8a3-47eb-b16b-bff2af9c453f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:05 [Enricher] note c83c6c7c ("22 avril 2026 - Tags Nomic et enrichissement") condensee : 150 chars
+2026/05/14 14:06:06 [RAG] 500611c8-70cf-4bf7-92e1-5a8f781cd383 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:07 [Enricher] note 500611c8 ("Histoire de Parnasse - 1er mai 2026") condensee : 179 chars
+2026/05/14 14:06:08 [Enricher] Bloc "Journal de bord" → tags: [navigation éducation pensée système connaissance]
+2026/05/14 14:06:08 [Enricher] Étagère "Memoire vive" → tags: [mémoire éducation pensée navigation décision]
+2026/05/14 14:06:09 [RAG] 92e51097-e421-4d43-b327-1ce302cd826c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:10 [Enricher] note 92e51097 ("lib_4ec1b702-55ea-483a-8ccb-69b081980ba0_note_4044a527-097b-4b07-b702-6cc12238effc") condensee : 196 chars
+2026/05/14 14:06:11 [Enricher] Étagère "__conversations__" → tags: [littérature philosophie psychologie théâtre conversation]
+2026/05/14 14:06:12 [RAG] c3929842-875a-4d11-b839-bffd56a68e53 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:13 [Enricher] note c3929842 ("ContextBuilder dynamique") condensee : 146 chars
+2026/05/14 14:06:13 [Enricher] Bloc "ContextBuilder dynamique" → tags: [algorithmes dynamique contexte programmation fonctionnalité]
+2026/05/14 14:06:14 [RAG] 94b00b31-94fc-423d-833d-b680dfa1cb70 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:15 [Enricher] note 94b00b31 ("Mnemosyne filtree") condensee : 220 chars
+2026/05/14 14:06:16 [Enricher] Bloc "Mnemosyne et mémoire" → tags: [mémoire mnemosyne conversation filtrage intelligence collective]
+2026/05/14 14:06:17 [Enricher] note f2e17c6c ("Tension Doute/Certitude") condensee : 131 chars
+2026/05/14 14:06:18 [Enricher] Bloc "Tensions et exploration" → tags: [tension doute exploration incertitude certitude créativité]
+2026/05/14 14:06:18 [Enricher] Étagère "Contexte" → tags: [algorithmes dynamique contexte mémoire conversation]
+2026/05/14 14:06:19 [RAG] 7b4ffb92-19d8-490d-85c1-76ced9fae739 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:20 [Enricher] note 7b4ffb92 ("Architecture actuelle") condensee : 141 chars
+2026/05/14 14:06:21 [RAG] 6239f30b-5446-4c53-875c-b53c50d7ebe5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:21 [Enricher] note 6239f30b ("Pipeline Miroir - 1er mai 2026") condensee : 62 chars
+2026/05/14 14:06:22 [Enricher] Bloc "Pipeline capture" → tags: [Intelligence Artificielle Capture d'écran Pipeline Miroir]
+2026/05/14 14:06:23 [RAG] e01576e1-3f34-4aa5-afbe-626926da968a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 14:06:23 [Enricher] note e01576e1 ("Format .stroke") condensee : 127 chars
+2026/05/14 14:06:24 [Enricher] Bloc "Format stockage" → tags: [format de stockage fichier données gestion sauvegarde]
+2026/05/14 14:06:25 [Enricher] note 7f78b664 ("StrokeViewer Flutter") condensee : 107 chars
+2026/05/14 14:06:26 [Enricher] Bloc "Visualisation strokes" → tags: [Flutter Stroke CustomPainter Visualisation Graphique]
+2026/05/14 14:06:27 [Enricher] Étagère "Miroir" → tags: [Intelligence Artificielle Capture d'écran Pipeline Visualisation]
+2026/05/14 14:06:27 [Enricher] DONE library=4ec1b702 notes=150/150
+2026/05/14 14:19:25 [RAG] searchRRFGravity query="partition gesture acceleration protection hardware encoder deformation vstar abandon oscilloscope intention" gravity=0.3
+2026/05/14 14:19:25 [RAG] semantic search top score=0.56099015 (sem=0.41840544) for 42836 results
+2026/05/14 14:19:25 [RAG] semantic results count=100
+2026/05/14 14:19:25 [RAG] calling BM25 with cleaned query="partition gesture acceleration protection hardware encoder deformation vstar abandon oscilloscope intention"
+2026/05/14 14:19:25 [BM25] query="partition gesture acceleration protection hardware encoder deformation vstar abandon oscilloscope intention" tokens=[partition gesture acceleration protection hardware encoder deformation vstar abandon oscilloscope intention]
+2026/05/14 14:19:25 [RAG] BM25 returned 100 results
+2026/05/14 14:19:25 [RAG] BM25 raw scores: min=6.990207656458787 max=20.164769196168862 range=13.174561539710076
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:15 raw=20.164769196168862 norm=1
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:20 raw=17.577621642429087 norm=0.8036255
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:32 raw=17.15024658983238 norm=0.7711861
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:6 raw=16.947655312782608 norm=0.75580865
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:9 raw=16.85700949096722 norm=0.7489283
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md:17 raw=16.279337090626797 norm=0.70508075
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:0 raw=16.179833193031843 norm=0.697528
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:18 raw=14.987874348085011 norm=0.60705376
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_phrases.py:1 raw=14.111814108682868 norm=0.5405574
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:1 raw=14.083394251097545 norm=0.5384002
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md:14 raw=14.018794635961097 norm=0.53349686
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md:13 raw=13.810322302575322 norm=0.517673
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:10 raw=13.777921359506792 norm=0.5152136
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0001133.txt:0 raw=13.413528921263609 norm=0.48755485
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0002774.txt:0 raw=13.085912036833264 norm=0.46268746
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0006564.txt:0 raw=12.916664879861516 norm=0.44984093
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0002687.txt:0 raw=12.751739753236476 norm=0.4373225
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:15 raw=12.70575393682304 norm=0.433832
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:2 raw=12.683067940418182 norm=0.43211004
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:11 raw=11.95604732781066 norm=0.37692636
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:13 raw=11.643931470230287 norm=0.35323557
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md:0 raw=11.581217615802078 norm=0.34847534
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_simple.py:1 raw=11.152979407958437 norm=0.31597042
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/partition_signature_analysis.py:0 raw=10.98152111754797 norm=0.30295607
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:3 raw=10.948222424607602 norm=0.30042857
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:1 raw=10.7887480595594 norm=0.28832385
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0002915.txt:0 raw=10.610189809766839 norm=0.2747706
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_prompt_v2.py:1 raw=10.576215672166803 norm=0.27219182
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_simple.py:0 raw=10.151733488302618 norm=0.239972
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_json.py:0 raw=10.070964311419928 norm=0.2338413
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:13 raw=10.01153310791353 norm=0.22933024
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/vit_training/sketch_decoder.py:0 raw=9.986238995894311 norm=0.22741033
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md:0 raw=9.983562255598073 norm=0.22720715
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:3 raw=9.868877136896304 norm=0.2185021
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:0 raw=9.85409652059575 norm=0.2173802
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md:3 raw=9.826083756526769 norm=0.21525392
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/MEMORY.md:2 raw=9.749953172741051 norm=0.20947532
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:28 raw=9.694663302686765 norm=0.2052786
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_prompt_v2.py:2 raw=9.685955153770974 norm=0.20461762
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/PROTECTION.md:0 raw=9.639203260305711 norm=0.20106898
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/vit_training/sketch_decoder.py:1 raw=9.245840990558298 norm=0.17121126
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md:1 raw=9.080259894908403 norm=0.15864302
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:12 raw=9.07127309239415 norm=0.15796089
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/reflexions.md:8 raw=9.059587152392472 norm=0.15707389
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-test/memory/2026-04-12.md:5 raw=8.995306952844398 norm=0.15219477
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-test/memory/2026-04-12.md:6 raw=8.919665987882862 norm=0.14645332
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=e9e0613d-b7e4-409f-b9dc-46d445ca365a:0 raw=8.821836444884966 norm=0.13902768
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:27 raw=8.686764053562989 norm=0.12877516
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:57 raw=8.686159565403363 norm=0.12872928
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:57 raw=8.686159565403363 norm=0.12872928
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0005353.txt:0 raw=8.669534954202565 norm=0.12746741
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/scanner/scanner_prototype.py:14 raw=8.592570498393751 norm=0.12162551
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0000392.txt:0 raw=8.555937972558052 norm=0.11884496
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/reflexions.md:9 raw=8.535120847202418 norm=0.11726487
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:10 raw=8.520796648335976 norm=0.1161776
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md:2 raw=8.456812571724818 norm=0.111320965
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:19 raw=8.424289232043726 norm=0.10885232
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pipeline_claude/scriptnet.py:0 raw=8.382689377976394 norm=0.105694726
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_json.py:1 raw=8.357849714987022 norm=0.103809305
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-765_000011.txt:0 raw=8.337446718562576 norm=0.102260634
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-1278_000001.txt:0 raw=8.337446718562576 norm=0.102260634
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0006421.txt:0 raw=8.337446718562576 norm=0.102260634
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:17 raw=8.329092723046081 norm=0.10162654
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/test_r_pipeline.py:0 raw=8.232366985580011 norm=0.09428468
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-137_000001.txt:0 raw=8.232333008753091 norm=0.0942821
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-8_000002.txt:0 raw=8.232333008753091 norm=0.0942821
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-140_000004.txt:0 raw=8.129836725750003 norm=0.08650224
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-941_000002.txt:0 raw=8.129836725750003 norm=0.08650224
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-1138_000001.txt:0 raw=8.129836725750003 norm=0.08650224
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-225_000001.txt:0 raw=8.129836725750003 norm=0.08650224
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-227_000001.txt:0 raw=8.129836725750003 norm=0.08650224
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:2 raw=8.117737624025223 norm=0.08558387
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-313_000006.txt:0 raw=8.029861307340948 norm=0.07891372
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-916_000001.txt:0 raw=8.029861307340948 norm=0.07891372
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-1219_000003.txt:0 raw=8.029861307340948 norm=0.07891372
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_prompt.py:1 raw=8.002689180204964 norm=0.07685125
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/miroir/app/src/main/java/dev/parnasse/inkservice/MiroirLockedStorage.kt:2 raw=7.754258806318335 norm=0.05799443
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/hexdump.py:0 raw=7.741131260146888 norm=0.056997996
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=0fd35793-00de-4fee-9c9f-97c57024532c:0 raw=7.7190092732881315 norm=0.05531885
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:7 raw=7.705717978280933 norm=0.05430999
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-test/memory/2026-04-12.md:4 raw=7.7046496602474095 norm=0.054228902
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=f84c68a3-14fe-428a-b724-141008d5fe46:2 raw=7.7040592761648305 norm=0.05418409
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:10 raw=7.664879562587983 norm=0.0512102
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/android/app/src/main/kotlin/dev/parnasse/inkservice/MiroirLockedStorage.kt:2 raw=7.543314618889398 norm=0.04198295
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md:5 raw=7.46246977846304 norm=0.035846516
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=513ca80d-8a38-4168-9e55-2db08ab14c61:45 raw=7.4468036997279095 norm=0.0346574
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:14 raw=7.42744999198265 norm=0.03318838
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:66 raw=7.421815562675078 norm=0.032760702
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/miroir/ARCHITECTURE.md:1 raw=7.402778917922922 norm=0.031315748
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/partition_signature_analysis.py:1 raw=7.395218278326106 norm=0.030741867
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=101d78b1-c094-4c63-aa23-2ddb54586c61:0 raw=7.24777963775609 norm=0.019550705
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/miroir/app/src/main/java/dev/parnasse/inkservice/MiroirLockedStorage.kt:0 raw=7.234068312158076 norm=0.018509964
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/android/app/src/main/kotlin/dev/parnasse/inkservice/MiroirLockedStorage.kt:0 raw=7.234068312158076 norm=0.018509964
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/prisme-et-cascade.md:3 raw=7.226534593281713 norm=0.017938126
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/miroir/app/src/main/java/dev/parnasse/inkservice/InkPoint.kt:0 raw=7.163595155194071 norm=0.013160779
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/android/app/src/main/kotlin/dev/parnasse/inkservice/InkPoint.kt:0 raw=7.163595155194071 norm=0.013160779
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:56 raw=7.116275544851613 norm=0.009569039
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:56 raw=7.116275544851613 norm=0.009569039
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/memory/2026-05-03.md:0 raw=7.017047724909508 norm=0.0020372646
+2026/05/14 14:19:25 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/append_today.py:0 raw=6.990207656458787 norm=0
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-05.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/DREAMS.md chunks=6
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/DREAMS.md chunks=6 pairs=10 totalBonus=0.2400
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260504-234607.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/VENTRICLE-BARRE.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0002687.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/vstar-format.md chunks=5
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/vstar-format.md chunks=5 pairs=20 totalBonus=0.6000
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-09.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-14.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260505-101642.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260505-210231.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md chunks=9
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md chunks=9 pairs=14 totalBonus=0.4200
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-11.md chunks=2
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-11.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260507-145547.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260507-151804.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_phrases.py chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/TOOLBOX.md chunks=2
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/tools/TOOLBOX.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md chunks=15
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md chunks=15 pairs=50 totalBonus=1.1000
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md chunks=6
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md chunks=6 pairs=14 totalBonus=0.3600
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md chunks=4
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md chunks=4 pairs=12 totalBonus=0.2800
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260507-151824.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260504-235407.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260505-212514.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0002774.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md chunks=10
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md chunks=10 pairs=22 totalBonus=0.4800
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-28.md chunks=3
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-28.md chunks=3 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/crash_log.txt chunks=7
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/crash_log.txt chunks=7 pairs=10 totalBonus=0.2600
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-08-checkpoint-comparison.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/test_jardinier_simple.py chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/MEMORY.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/partition_signature_analysis.py chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md chunks=4
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md chunks=4 pairs=12 totalBonus=0.4000
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md chunks=5
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md chunks=5 pairs=20 totalBonus=0.6000
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-12.md chunks=2
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-12.md chunks=2 pairs=2 totalBonus=0.0000
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/ROADMAP-2026-05-12.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0001133.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pull_data/files/vstar/vstar_20260507-151751.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/test_vstar/vstar_20260507-145547.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0006564.txt chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/flutter/etat.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-08.md chunks=1
+2026/05/14 14:19:25 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md chunks=8
+2026/05/14 14:19:25 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md chunks=8 pairs=24 totalBonus=0.5800
+2026/05/14 14:19:52 [RAG] searchRRFGravity query="partition accents verticale proximite bigrammes trigrammes transformer classification" gravity=0.4
+2026/05/14 14:19:52 [RAG] semantic search top score=0.57671934 (sem=0.4379671) for 42836 results
+2026/05/14 14:19:52 [RAG] semantic results count=100
+2026/05/14 14:19:52 [RAG] calling BM25 with cleaned query="partition accents verticale proximite bigrammes trigrammes transformer classification"
+2026/05/14 14:19:52 [BM25] query="partition accents verticale proximite bigrammes trigrammes transformer classification" tokens=[partition accents verticale proximite bigrammes trigrammes transformer classification]
+2026/05/14 14:19:52 [RAG] BM25 returned 100 results
+2026/05/14 14:19:52 [RAG] BM25 raw scores: min=6.28357019271839 max=19.4196195295737 range=13.136049336855312
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:2 raw=19.4196195295737 norm=1
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:18 raw=16.407073454445563 norm=0.77066576
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:1 raw=16.141005081686416 norm=0.7504109
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:3 raw=16.081303064824965 norm=0.745866
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:13 raw=15.91223350846122 norm=0.7329954
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:6 raw=15.451425147030976 norm=0.6979157
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:0 raw=15.059155393004204 norm=0.6680536
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/partition_signature_analysis.py:0 raw=14.328094788990438 norm=0.6124006
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:11 raw=14.033259327547155 norm=0.58995587
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/classifier_prototype_v2.py:16 raw=13.082569265718137 norm=0.51758325
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/aligneur-latent.md:0 raw=12.487261987264372 norm=0.47226465
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md:1 raw=12.249023457783316 norm=0.4541284
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=dada2f74-f749-4e16-b1b1-c8a2a6ac590b:1 raw=11.77329777210798 norm=0.41791314
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:10 raw=11.730635711750327 norm=0.41466543
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0005888.txt:0 raw=11.571058707224983 norm=0.4025174
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:19 raw=11.291163919263678 norm=0.38121003
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:25 raw=11.28052052672971 norm=0.3803998
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:7 raw=11.258328151197446 norm=0.37871036
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:13 raw=11.206744437440173 norm=0.3747835
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/bigrammes-reference.md:11 raw=11.121479367133356 norm=0.36829254
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/bigrammes-reference.md:12 raw=10.969858487958447 norm=0.3567502
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:12 raw=10.933416373469957 norm=0.353976
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/generate_pangrams.py:0 raw=10.705542974922892 norm=0.33662882
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/classifier_prototype_v2.py:15 raw=10.682675692926686 norm=0.334888
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/prepare_test_vstar.py:1 raw=10.565674681948465 norm=0.32598114
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:9 raw=10.316267703531734 norm=0.3069947
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/vit_training/sketch_decoder.py:0 raw=10.253018654331429 norm=0.30217978
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/classifier_prototype_v2.py:6 raw=9.989228621024445 norm=0.28209838
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:3 raw=9.868877136896304 norm=0.27293646
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:0 raw=9.85409652059575 norm=0.27181128
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:10 raw=9.717511410116408 norm=0.26141354
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:27 raw=9.641556899737804 norm=0.2556314
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md:2 raw=9.444951521596076 norm=0.24066454
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/partition_signature_analysis.py:1 raw=9.444348393693861 norm=0.24061863
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:41 raw=9.128975768793607 norm=0.21661045
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:30 raw=9.128975768793607 norm=0.21661045
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/classifier_prototype_v2.py:14 raw=9.014002315311462 norm=0.20785794
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/Desktop/Projet Parnasse/coeur/cmd/irisaugment/main.go:0 raw=8.939242699721522 norm=0.20216675
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:14 raw=8.682479493725134 norm=0.1826203
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:2 raw=8.673587804477892 norm=0.18194342
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/scanner/scanner_prototype.py:14 raw=8.645089198540115 norm=0.17977391
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:17 raw=8.59846051810483 norm=0.17622425
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:12 raw=8.5983321399671 norm=0.17621447
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/build_signature_catalog.py:2 raw=8.505816403885214 norm=0.16917159
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:7 raw=8.453135341816099 norm=0.16516116
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:12 raw=8.356211026517016 norm=0.15778266
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:5 raw=8.315419961136175 norm=0.15467739
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:3 raw=8.31448879455327 norm=0.1546065
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:16 raw=8.309588424521804 norm=0.15423346
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:11 raw=8.26330775024511 norm=0.15071027
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/scanner/scanner_prototype.py:3 raw=8.189846800477813 norm=0.14511795
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/transcription_edge.md:0 raw=8.133139448309041 norm=0.14080103
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/cleaned_dataset/MANIFEST.md:0 raw=8.122098841258618 norm=0.13996054
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:2 raw=8.117737624025223 norm=0.13962854
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/classifier_prototype_v2.py:5 raw=8.004682642577984 norm=0.13102208
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/scanner/scanner_prototype.py:2 raw=7.823826739482769 norm=0.11725417
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:0 raw=7.721062214995262 norm=0.10943107
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:31 raw=7.626282372510422 norm=0.10221583
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/pipeline_claude/scriptnet.py:0 raw=7.621865082583289 norm=0.10187956
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:3 raw=7.614697679886895 norm=0.10133393
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:26 raw=7.6123753618146495 norm=0.101157136
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:42 raw=7.605475114593784 norm=0.10063185
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:1 raw=7.523392103577277 norm=0.094383165
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/corpus/note_Hypothese_de_la_dilution_et_de.txt:0 raw=7.47683902298897 norm=0.090839244
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:22 raw=7.427257059862385 norm=0.08706475
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/vit_training/sketch_decoder.py:1 raw=7.418055657699579 norm=0.086364284
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:24 raw=7.40360111009271 norm=0.08526391
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=c1c52a64-4a12-4115-90d6-795d8336779c:0 raw=7.3854047031951175 norm=0.08387868
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:6 raw=7.3469398225005955 norm=0.08095049
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:4 raw=7.326132085360474 norm=0.079366475
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/ROADMAP.md:1 raw=7.286983456203359 norm=0.07638623
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:17 raw=7.207969457041562 norm=0.07037118
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-11.md:0 raw=7.1996391445058014 norm=0.069737025
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md:8 raw=7.1130774977970335 norm=0.063147396
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:1 raw=7.079257854958538 norm=0.06057283
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:0 raw=7.006388057991501 norm=0.055025514
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md:0 raw=6.941432935957625 norm=0.050080717
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:7 raw=6.834422118776964 norm=0.041934367
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/iris-architecture.md:8 raw=6.832532172603005 norm=0.041790493
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:4 raw=6.754324995325293 norm=0.035836864
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:12 raw=6.734138737351241 norm=0.034300156
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-09.md:0 raw=6.651551555759259 norm=0.028013092
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:4 raw=6.633896956605936 norm=0.026669111
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/find_ornaments.py:0 raw=6.628202508168517 norm=0.026235614
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/vit_training/sketch_decoder.py:2 raw=6.624453351138877 norm=0.025950205
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:19 raw=6.621035331263476 norm=0.025690002
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:18 raw=6.54218382591653 norm=0.019687323
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/pull_clean_dataset.js:2 raw=6.49911851987199 norm=0.016408917
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/append_today.py:0 raw=6.488540060369964 norm=0.015603616
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=dada2f74-f749-4e16-b1b1-c8a2a6ac590b:0 raw=6.479682668821794 norm=0.014929335
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:26 raw=6.4715081640378305 norm=0.014307039
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:24 raw=6.457017361721822 norm=0.013203907
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/vstar-format.md:0 raw=6.428524254913642 norm=0.01103483
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_scan_miroir_orn.py:0 raw=6.425911060286967 norm=0.010835896
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md:20 raw=6.401518791653686 norm=0.008979001
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:5 raw=6.347391021304141 norm=0.004858449
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=6ac2b699-6f74-4ff4-80cb-e3f16eb5baf2:0 raw=6.316400553468388 norm=0.0024992567
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:14 raw=6.296178701937707 norm=0.00095984025
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md:15 raw=6.296178701937707 norm=0.00095984025
+2026/05/14 14:19:52 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/generate_trigram_curriculum.js:0 raw=6.28357019271839 norm=0
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/generate_pangrams.py chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md chunks=22
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md chunks=22 pairs=82 totalBonus=1.6600
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/vstar-format.md chunks=4
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/vstar-format.md chunks=4 pairs=12 totalBonus=0.4000
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/ROADMAP.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-06.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-14.md chunks=2
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-14.md chunks=2 pairs=2 totalBonus=0.0600
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/technique/vit-handwriting.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md chunks=7
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md chunks=7 pairs=8 totalBonus=0.1400
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-06-session2.md chunks=2
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-06-session2.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/cleaned_dataset/MANIFEST.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0005888.txt chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md chunks=3
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md chunks=3 pairs=6 totalBonus=0.2200
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md chunks=16
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md chunks=16 pairs=130 totalBonus=2.8000
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/partition_signature_analysis.py chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-08.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md chunks=14
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md chunks=14 pairs=48 totalBonus=1.1400
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-11.md chunks=2
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-11.md chunks=2 pairs=2 totalBonus=0.0000
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/prepare_test_vstar.py chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/aligneur-latent.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/bigrammes-reference.md chunks=3
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/bigrammes-reference.md chunks=3 pairs=6 totalBonus=0.2200
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md chunks=2
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-14.md chunks=2 pairs=2 totalBonus=0.0400
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/classifier_prototype_v2.py chunks=2
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/classifier_prototype_v2.py chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md chunks=5
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md chunks=5 pairs=10 totalBonus=0.1000
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/ROADMAP-2026-05-12.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=dada2f74-f749-4e16-b1b1-c8a2a6ac590b chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/DREAMS.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/VENTRICLE-BARRE.md chunks=3
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/VENTRICLE-BARRE.md chunks=3 pairs=6 totalBonus=0.1400
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-09.md chunks=1
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-12.md chunks=2
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/transcription_edge.md chunks=3
+2026/05/14 14:19:52 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/transcription_edge.md chunks=3 pairs=6 totalBonus=0.2200
+2026/05/14 14:19:52 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/vit_training/sketch_decoder.py chunks=1
+2026/05/14 14:19:56 [RAG] searchRRFGravity query="34Hz tassement Bezier rythme intention cursive capture" gravity=0.4
+2026/05/14 14:19:56 [RAG] semantic search top score=0.58325815 (sem=0.44815433) for 42836 results
+2026/05/14 14:19:56 [RAG] semantic results count=100
+2026/05/14 14:19:56 [RAG] calling BM25 with cleaned query="34Hz tassement Bezier rythme intention cursive capture"
+2026/05/14 14:19:56 [BM25] query="34Hz tassement Bezier rythme intention cursive capture" tokens=[34hz tassement bezier rythme intention cursive capture]
+2026/05/14 14:19:56 [RAG] BM25 returned 100 results
+2026/05/14 14:19:56 [RAG] BM25 raw scores: min=5.919007002736866 max=27.813774093966227 range=21.89476709122936
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:20 raw=27.813774093966227 norm=1
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:32 raw=27.744729798481774 norm=0.99684656
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:9 raw=26.49115569888645 norm=0.939592
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md:0 raw=20.886617104312148 norm=0.68361586
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:15 raw=20.80602924121508 norm=0.67993516
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md:1 raw=20.317558673790337 norm=0.65762526
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:10 raw=18.862001883016166 norm=0.5911456
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:33 raw=17.980181845560658 norm=0.5508702
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md:3 raw=17.325997576788787 norm=0.5209916
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md:13 raw=16.844923517891587 norm=0.49901953
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md:17 raw=16.5412771549549 norm=0.48515108
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md:2 raw=15.46061119689326 norm=0.43579382
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md:14 raw=15.179811117585727 norm=0.42296883
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:15 raw=12.99859671386856 norm=0.3233462
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md:5 raw=10.97948785723191 norm=0.23112741
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md:6 raw=10.436297525258698 norm=0.20631827
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:14 raw=9.93876727449879 norm=0.18359457
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md:21 raw=9.545996001076782 norm=0.16565552
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=e9e0613d-b7e4-409f-b9dc-46d445ca365a:0 raw=8.821836444884966 norm=0.13258097
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:57 raw=8.686159565403363 norm=0.1263842
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:57 raw=8.686159565403363 norm=0.1263842
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0005353.txt:0 raw=8.669534954202565 norm=0.1256249
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0000392.txt:0 raw=8.555937972558052 norm=0.12043659
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:2 raw=8.457135033740803 norm=0.115923956
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_joint.py:0 raw=8.455469665751963 norm=0.11584789
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-1278_000001.txt:0 raw=8.337446718562576 norm=0.11045743
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0006421.txt:0 raw=8.337446718562576 norm=0.11045743
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-765_000011.txt:0 raw=8.337446718562576 norm=0.11045743
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-8_000002.txt:0 raw=8.232333008753091 norm=0.10565657
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-137_000001.txt:0 raw=8.232333008753091 norm=0.10565657
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md:4 raw=8.230320596390259 norm=0.10556466
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-941_000002.txt:0 raw=8.129836725750003 norm=0.10097526
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-227_000001.txt:0 raw=8.129836725750003 norm=0.10097526
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-1138_000001.txt:0 raw=8.129836725750003 norm=0.10097526
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-140_000004.txt:0 raw=8.129836725750003 norm=0.10097526
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-225_000001.txt:0 raw=8.129836725750003 norm=0.10097526
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-313_000006.txt:0 raw=8.029861307340948 norm=0.096409075
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-1219_000003.txt:0 raw=8.029861307340948 norm=0.096409075
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-916_000001.txt:0 raw=8.029861307340948 norm=0.096409075
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_joint.py:2 raw=8.002377992722968 norm=0.09515383
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/MEMORY.md:2 raw=7.980667482294551 norm=0.09416225
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_joint.py:4 raw=7.865944508173963 norm=0.0889225
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/hexdump.py:0 raw=7.741131260146888 norm=0.083221905
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=0fd35793-00de-4fee-9c9f-97c57024532c:0 raw=7.7190092732881315 norm=0.08221153
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_joint.py:5 raw=7.708263769228605 norm=0.08172075
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/miroir/app/src/main/java/dev/parnasse/inkservice/InkStroke.kt:0 raw=7.449647548870791 norm=0.06990897
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/android/app/src/main/kotlin/dev/parnasse/inkservice/InkStroke.kt:0 raw=7.449647548870791 norm=0.06990897
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:66 raw=7.421815562675078 norm=0.068637796
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md:16 raw=7.3677280166908705 norm=0.06616745
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/reflexions.md:9 raw=7.311548246601662 norm=0.06360155
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=101d78b1-c094-4c63-aa23-2ddb54586c61:0 raw=7.24777963775609 norm=0.06068905
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/prisme-et-cascade.md:3 raw=7.226534593281713 norm=0.059718724
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/workflow/feuille-de-route.md:2 raw=7.1240648830171445 norm=0.055038624
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/iris-architecture.md:5 raw=7.11961086505177 norm=0.054835197
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:56 raw=7.116275544851613 norm=0.054682862
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:56 raw=7.116275544851613 norm=0.054682862
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/android/app/src/main/kotlin/dev/parnasse/inkservice/InkStroke.kt:1 raw=7.087962557055718 norm=0.053389724
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/miroir/app/src/main/java/dev/parnasse/inkservice/InkStroke.kt:1 raw=7.087962557055718 norm=0.053389724
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:11 raw=7.081366738510946 norm=0.05308847
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_joint.py:3 raw=7.062881793977786 norm=0.05224421
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition.md:0 raw=6.880304222627242 norm=0.04390534
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:28 raw=6.874832729801168 norm=0.04365544
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:28 raw=6.874832729801168 norm=0.04365544
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_joint.py:1 raw=6.841395740477536 norm=0.042128272
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md:13 raw=6.827249835042206 norm=0.041482188
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/workflow/architecture-prompt.md:3 raw=6.795232410233131 norm=0.040019855
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/synthese-de-la-campagne.md:1 raw=6.781435263409148 norm=0.0393897
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/prisme-et-cascade.md:2 raw=6.733055115648375 norm=0.03718003
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_school3.py:17 raw=6.730564584713652 norm=0.03706628
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/render_minuscules_cursive.py:3 raw=6.7052488815888 norm=0.035910036
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=4fd18115-38e5-4837-93f8-facb0146759e:0 raw=6.656685853987572 norm=0.033692017
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:65 raw=6.580386608073931 norm=0.0302072
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=f61a2a25-490a-421a-ac8c-ad665db9077c:0 raw=6.544061032396217 norm=0.028548101
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:55 raw=6.498525128831851 norm=0.02646834
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-08.md:7 raw=6.47504227525615 norm=0.025395807
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/Desktop/Projet Parnasse/coeur/internal/api/api_training.go:4 raw=6.410856680450557 norm=0.022464257
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-28.md:22 raw=6.41004153583398 norm=0.022427026
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/_train_joint.py:6 raw=6.394773531757873 norm=0.021729691
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=513ca80d-8a38-4168-9e55-2db08ab14c61:59 raw=6.3880768674121216 norm=0.021423835
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-23.md:33 raw=6.366887052880119 norm=0.020456031
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260511/render_cursive.py:0 raw=6.3402594922289675 norm=0.01923987
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:27 raw=6.325408247567561 norm=0.01856157
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=855af787-0e28-423a-bc12-d876b795ecc6:27 raw=6.325408247567561 norm=0.01856157
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/coeur/internal/api/api_training.go:4 raw=6.320706344252292 norm=0.01834682
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/data_multiscript.py:5 raw=6.264186889371694 norm=0.015765406
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-23.md:32 raw=6.257068945738365 norm=0.015440308
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md:0 raw=6.188927838871818 norm=0.0123280985
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260511/render_cursive.py:3 raw=6.174730511785978 norm=0.011679663
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-test/miroir/app/src/main/java/dev/parnasse/inkservice/MiroirParamRegistry.kt:5 raw=6.169465860233208 norm=0.011439211
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/android/app/src/main/kotlin/dev/parnasse/inkservice/MiroirParamRegistry.kt:5 raw=6.169465860233208 norm=0.011439211
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-test/android/app/src/main/kotlin/dev/parnasse/inkservice/MiroirParamRegistry.kt:5 raw=6.169465860233208 norm=0.011439211
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/miroir/app/src/main/java/dev/parnasse/inkservice/MiroirParamRegistry.kt:5 raw=6.169465860233208 norm=0.011439211
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tools/corpus/human_technique.txt:33 raw=6.146775719343954 norm=0.010402883
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-06-session2.md:0 raw=6.132526681288854 norm=0.009752087
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/data_multiscript.py:1 raw=6.1133286192353005 norm=0.008875254
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md:14 raw=6.075315750502157 norm=0.0071390914
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/reflexions.md:6 raw=6.0445870403229565 norm=0.005735619
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/parnasse/dev-code/tools/rasterize_raw_unipen_v4.py:8 raw=6.011980718706628 norm=0.00424639
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=file:///C:/Users/nicol/.openclaw/workspace/tablet_pull_20260512/fix_zones_and_slider.py:3 raw=5.989118341248803 norm=0.0032021962
+2026/05/14 14:19:56 [RAG] BM25 norm: noteID=dabfe0b9-bea8-41fa-bb59-b3b099585f3e:0 raw=5.919007002736866 norm=0
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-07.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md chunks=4
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/fil-de-calliope.md chunks=4 pairs=6 totalBonus=0.1400
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/DREAMS.md chunks=21
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/DREAMS.md chunks=21 pairs=84 totalBonus=1.8800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/transcription_edge.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-02.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-02.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-05.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-05.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-09.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/acte-de-naissance.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-04.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-04.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/vstar-format.md chunks=3
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/vstar-format.md chunks=3 pairs=6 totalBonus=0.1800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/etat-2026-05-08.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-14.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-07.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-12.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-10.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/parnasse/strokes_corpus/rimes/RIMES-2011-Lines/Transcriptions/train2011-8_000002.txt chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-08.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-08.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-08.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/couplage-ornement.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/signal-boox-archive.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-28.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-28.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-04-23.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-09.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/training_data_iamondb/iamondb_0005353.txt chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-12.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/light/2026-05-12.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-11.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-10.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/tools/inspect_result.txt chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md chunks=7
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-12.md chunks=7 pairs=12 totalBonus=0.3200
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/prisme-et-cascade.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/prisme-et-cascade.md chunks=2 pairs=2 totalBonus=0.0400
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md chunks=5
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/partition-architecture.md chunks=5 pairs=12 totalBonus=0.1800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md chunks=4
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/oscilloscope-intention.md chunks=4 pairs=12 totalBonus=0.4000
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-06.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/ROADMAP-2026-05-12.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md chunks=5
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/miroir/architecture.md chunks=5 pairs=6 totalBonus=0.1400
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-06-session2.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-03.md chunks=2
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-03.md chunks=2 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/reflexions.md chunks=4
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/reflexions.md chunks=4 pairs=12 totalBonus=0.4000
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md chunks=5
+2026/05/14 14:19:56 [RAG] cohesion bonus: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-13.md chunks=5 pairs=2 totalBonus=0.0800
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-06.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-08.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/2026-05-11.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/calliope/conceptuel/synthese-de-la-campagne.md chunks=1
+2026/05/14 14:19:56 [RAG] cohesion group: note=file:///C:/Users/nicol/.openclaw/workspace/memory/dreaming/rem/2026-05-13.md chunks=1
+2026/05/14 15:02:31 [RAG] 3da9b324-965c-47f7-a9e3-c8b6eb386f8b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:32 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 280 chars
+2026/05/14 15:02:33 [RAG] 0fd35793-00de-4fee-9c9f-97c57024532c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:34 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 146 chars
+2026/05/14 15:02:36 [Enricher] note 8b5d4c3b ("Note") condensee : 163 chars
+2026/05/14 15:02:37 [RAG] 855af787-0e28-423a-bc12-d876b795ecc6 → 67 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:38 [Enricher] note 855af787 ("Note") condensee : 178 chars
+2026/05/14 15:02:39 [RAG] e70de1d9-946a-4ddd-8731-76f0ed1d76c5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:39 [Enricher] note e70de1d9 ("Journal de bord du test") condensee : 142 chars
+2026/05/14 15:02:41 [Enricher] Bloc "Note de penser" → tags: [thèmes synthèse notes pensée créativité]
+2026/05/14 15:02:41 [Enricher] Étagère "__bureau__" → tags: [bibliothèque bureau créativité imagination navigation]
+2026/05/14 15:02:42 [RAG] 2625af65-d42c-4889-9522-1b94227a2639 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:43 [Enricher] note 2625af65 ("Test TrOCR du 29/04") condensee : 137 chars
+2026/05/14 15:02:43 [Enricher] Bloc "Tests et métriques" → tags: [OCR test anglais tracr analyse]
+2026/05/14 15:02:44 [RAG] 36aaa148-5bce-4192-903b-c6c7a9846512 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:45 [Enricher] note 36aaa148 ("Squelette PyTorch RNN-CTC") condensee : 147 chars
+2026/05/14 15:02:45 [Enricher] Bloc "Architecture RNN-CTC" → tags: [RNN CTC Architecture Deep Learning Speech]
+2026/05/14 15:02:47 [Enricher] note b073e146 ("Corpus Cahier-5") condensee : 110 chars
+2026/05/14 15:02:49 [Enricher] note b51c0bb8 ("Decision du 29/04") condensee : 272 chars
+2026/05/14 15:02:50 [Enricher] Bloc "Résultats et décisions" → tags: [reconnaissance vocale intelligence artificielle validation utilisateur décision assistée]
+2026/05/14 15:02:51 [Enricher] Étagère "Reconnaissance" → tags: [reconnaissance vocale intelligence artificielle architecture de réseaux de neurones traitement du langage naturel]
+2026/05/14 15:02:52 [RAG] f84c68a3-14fe-428a-b724-141008d5fe46 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:53 [Enricher] note f84c68a3 ("Scanner encodage VStar — diagnostic") condensee : 161 chars
+2026/05/14 15:02:54 [Enricher] Bloc "Scanner encodage VStar" → tags: [synthèse encodage VStar scanner diagnostic]
+2026/05/14 15:02:55 [RAG] e719ddcb-b3c7-46f4-bce9-9c8f14f6947d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:55 [Enricher] note e719ddcb ("Page 1") condensee : 266 chars
+2026/05/14 15:02:57 [RAG] c07187fc-911a-42bd-b4bb-62c9ab488852 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:02:58 [Enricher] note c07187fc ("Antenne 2026-04-25") condensee : 203 chars
+2026/05/14 15:02:59 [RAG] 9216737f-1551-4d81-9446-8bd0da8bd4f7 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:00 [Enricher] note 9216737f ("Note") condensee : 314 chars
+2026/05/14 15:03:01 [RAG] d6d613e0-e39f-44c6-b6a6-ede3dc52f255 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:01 [Enricher] note d6d613e0 ("Note volante") condensee : 182 chars
+2026/05/14 15:03:02 [RAG] 4f9bcc23-11d1-47ff-ba6a-01aef7db1b6b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:03 [Enricher] note 4f9bcc23 ("Note") condensee : 160 chars
+2026/05/14 15:03:03 [RAG] d7d3f499-972a-431a-bd13-dbab9d825351 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:04 [Enricher] note d7d3f499 ("Note") condensee : 39 chars
+2026/05/14 15:03:04 [RAG] 54794ee7-f874-4007-abfa-8e081b283922 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:05 [Enricher] note 54794ee7 ("Antenna - 2026-05-01") condensee : 170 chars
+2026/05/14 15:03:06 [Enricher] note 5ec55d58 ("[CAL-060] test loop") condensee : 44 chars
+2026/05/14 15:03:07 [Enricher] note 07ff4a22 ("Veille du 4 mai") condensee : 106 chars
+2026/05/14 15:03:08 [RAG] dada2f74-f749-4e16-b1b1-c8a2a6ac590b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:09 [Enricher] note dada2f74 ("Miroir — saisie continue et mode correction") condensee : 199 chars
+2026/05/14 15:03:10 [RAG] 80347b9c-4687-4dfb-a48f-695501c7790a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:11 [Enricher] note 80347b9c ("Miroir — entraînement supervisé et dataset") condensee : 365 chars
+2026/05/14 15:03:12 [RAG] 9599ef23-e29b-468f-8157-ad6262a8b806 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:13 [Enricher] note 9599ef23 ("Note") condensee : 127 chars
+2026/05/14 15:03:14 [RAG] 3a0a9df1-04d5-4852-84ac-6c103764da48 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:14 [Enricher] note 3a0a9df1 ("2026-05-08: correction VStar + tests transformeurs") condensee : 140 chars
+2026/05/14 15:03:15 [RAG] 8d8b70c7-6a61-4092-b2b1-441bbcbcc6b7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:16 [Enricher] note 8d8b70c7 ("Antenne - 2026-05-09") condensee : 324 chars
+2026/05/14 15:03:18 [Enricher] note 4044a527 ("Note") condensee : 185 chars
+2026/05/14 15:03:19 [RAG] 34041fa5-97d2-4235-9f20-c8ac09fbc88d → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:19 [Enricher] note 34041fa5 ("Note") condensee : 134 chars
+2026/05/14 15:03:20 [RAG] a46ae335-25e8-43ca-be3f-5f4a1b8ee72a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:21 [Enricher] note a46ae335 ("Note") condensee : 98 chars
+2026/05/14 15:03:22 [RAG] 89b73b55-da31-45cd-864d-815d532b5434 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:22 [Enricher] note 89b73b55 ("Pont semantique notes ↔ workspace") condensee : 158 chars
+2026/05/14 15:03:23 [Enricher] Bloc "* Tas" → tags: [synthèse interface stabilité apprentissage analyse]
+2026/05/14 15:03:24 [Enricher] Étagère "Bureau" → tags: [informatique encodage synthèse électronique]
+2026/05/14 15:03:25 [RAG] badb130c-663e-4135-bc6e-9a49437c0c1d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:26 [Enricher] note badb130c ("Le coeur Go - pipeline d'indexation") condensee : 269 chars
+2026/05/14 15:03:27 [RAG] c139e1e2-d08a-400b-be19-0349cd25f86a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:27 [Enricher] note c139e1e2 ("L'API du coeur") condensee : 173 chars
+2026/05/14 15:03:29 [Enricher] note c4626076 ("Chunking emergent") condensee : 111 chars
+2026/05/14 15:03:30 [Enricher] Bloc "Architecture du coeur" → tags: [architecture coeur indexation recherche API]
+2026/05/14 15:03:30 [RAG] 0d6aa7eb-c81a-4fb9-940a-03cc766e5fd3 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:31 [Enricher] note 0d6aa7eb ("Bridge natif Onyx — bypass ChériRO") condensee : 136 chars
+2026/05/14 15:03:32 [Enricher] Bloc "Miroir et bridge natif" → tags: [Android Kotlin Flutter bridge natif miroir]
+2026/05/14 15:03:34 [Enricher] note 0ab24b00 ("Choix du serveur LLM - comparaison") condensee : 304 chars
+2026/05/14 15:03:35 [RAG] d69d4430-6721-4c8d-81d0-a1351f98cd73 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:36 [Enricher] note d69d4430 ("Nomic sur ARM - latence, thermique et architectecture de delegation") condensee : 246 chars
+2026/05/14 15:03:37 [Enricher] Bloc "Infrastructure LLM" → tags: [LLM serveur ARM nomic latence thermique]
+2026/05/14 15:03:37 [RAG] 64f3520a-968c-4ed0-ad1e-ee8bf9a8edac → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:38 [Enricher] note 64f3520a ("Intuition artificielle par similarite structurelle") condensee : 186 chars
+2026/05/14 15:03:39 [RAG] 4cbea2de-0b94-4331-9d21-d70da4a939c2 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:39 [RAG] 200 notes indexées...
+2026/05/14 15:03:40 [Enricher] note 4cbea2de ("Champ Phi et viscosite alpha") condensee : 237 chars
+2026/05/14 15:03:41 [RAG] 8289763e-b5c6-454c-8c8a-db90525d28a7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:42 [Enricher] note 8289763e ("Architecture contextuelle en 7 couches") condensee : 306 chars
+2026/05/14 15:03:43 [RAG] 4683d51e-10b1-48ca-a1ac-50563db33afe → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:44 [Enricher] note 4683d51e ("Triplet de tension - compression epistemique") condensee : 225 chars
+2026/05/14 15:03:44 [RAG] 66ffcd5e-0faf-4f64-b39c-36e8f0aae87a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:45 [Enricher] note 66ffcd5e ("Penalite de repetition cosinus et selection antipodale") condensee : 168 chars
+2026/05/14 15:03:46 [RAG] 7b6d26e8-7fc0-4aa9-a794-a12ddb772b77 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:47 [Enricher] note 7b6d26e8 ("Transpiration des tags et reactivation de posture") condensee : 234 chars
+2026/05/14 15:03:48 [RAG] c4c1273a-bb89-4f50-84b1-819f55c1cafc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:49 [Enricher] note c4c1273a ("Structure segmentee contre la derive generative") condensee : 247 chars
+2026/05/14 15:03:50 [RAG] f682ac9c-76c2-4619-a05c-980053642755 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:50 [Enricher] note f682ac9c ("Nom du modele en primacy - pointeur ou plafond") condensee : 150 chars
+2026/05/14 15:03:51 [RAG] c1c52a64-4a12-4115-90d6-795d8336779c → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:52 [Enricher] note c1c52a64 ("Hypothese de la dilution et de l'emergence - geometrie du contexte") condensee : 239 chars
+2026/05/14 15:03:53 [RAG] 8e66a341-054f-4cb0-b23f-7d58701281ae → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:54 [Enricher] note 8e66a341 ("Protocole Miroir - potentiel papier sur dilution et emergence") condensee : 283 chars
+2026/05/14 15:03:55 [Enricher] Bloc "RAG et embedding" → tags: [RAG embedding champ phi architecture contextuelle tension-compression]
+2026/05/14 15:03:56 [RAG] 4e7d8ea0-d069-4c57-a227-d5641a4f37cb → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:57 [Enricher] note 4e7d8ea0 ("Éclair") condensee : 242 chars
+2026/05/14 15:03:57 [Enricher] Bloc "* Tas" → tags: [éclairage architecture antenne électronique signal]
+2026/05/14 15:03:58 [RAG] e4a7ac2d-ed40-4604-9039-85d979abb4ee → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:03:59 [Enricher] note e4a7ac2d ("Principes de pagination dynamique") condensee : 278 chars
+2026/05/14 15:04:00 [RAG] 655c5a70-a120-49ba-ae43-c771f18ffc61 → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:01 [Enricher] note 655c5a70 ("Le Cartographe et Cassandre - outils semantiques") condensee : 233 chars
+2026/05/14 15:04:02 [RAG] 5c989bf0-632e-4b43-aee3-03516b373467 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:03 [Enricher] note 5c989bf0 ("L'Atelier et la forge semantique - discussion 2026-04-26") condensee : 153 chars
+2026/05/14 15:04:04 [Enricher] Bloc "Pagination et affichage" → tags: [cartographie semantique outils pagination affichage]
+2026/05/14 15:04:05 [RAG] 3e2f0201-b365-4c1a-9690-2929a5f5eda8 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:05 [Enricher] note 3e2f0201 ("Cassandre - editeur semantique du code") condensee : 258 chars
+2026/05/14 15:04:07 [RAG] af99c99b-139f-47ef-854b-2041784c8d5e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:08 [Enricher] note af99c99b ("L'Atelier - l'espace de travail du code") condensee : 305 chars
+2026/05/14 15:04:09 [Enricher] Bloc "L'Atelier et Cassandre" → tags: [code travail intelligence artificielle édition semantique]
+2026/05/14 15:04:10 [RAG] 6ac2b699-6f74-4ff4-80cb-e3f16eb5baf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:10 [Enricher] note 6ac2b699 ("Les quatre phases gestuelles") condensee : 232 chars
+2026/05/14 15:04:11 [RAG] 4fd18115-38e5-4837-93f8-facb0146759e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:12 [Enricher] note 4fd18115 ("Bug curseur et stabilisation") condensee : 144 chars
+2026/05/14 15:04:13 [RAG] b8c98a8b-b8de-4993-b065-8efb04a1199b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:13 [Enricher] note b8c98a8b ("Architecture du rail modal") condensee : 134 chars
+2026/05/14 15:04:14 [Enricher] Bloc "Navigation Flutter - ModNavRail" → tags: [Flutter Navigation ModNavRail Gestures BugFix]
+2026/05/14 15:04:16 [Enricher] Étagère "Technique" → tags: [développement d'applications mobiles architecture intelligence artificielle programmation]
+2026/05/14 15:04:17 [RAG] 101d78b1-c094-4c63-aa23-2ddb54586c61 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:18 [Enricher] note 101d78b1 ("Le contexte comme champ gravitationnel") condensee : 219 chars
+2026/05/14 15:04:20 [Enricher] note 1306f5f2 ("La barre comme sonde") condensee : 169 chars
+2026/05/14 15:04:20 [RAG] 1306f5f2-7e09-4526-959b-c438f58249f0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:21 [Enricher] Bloc "Navigation gravitationnelle" → tags: [navigation gravitation sonde auscultation geste]
+2026/05/14 15:04:22 [RAG] d08b865c-aafd-4797-85cf-d64448d88b6d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:23 [Enricher] note d08b865c ("Qui je suis - Calliope") condensee : 178 chars
+2026/05/14 15:04:24 [RAG] aed76995-74fa-4c9a-bf74-09d33ce4299c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:25 [Enricher] note aed76995 ("Relation a Nicolas") condensee : 172 chars
+2026/05/14 15:04:26 [Enricher] Bloc "Posture et identite" → tags: [identité posture relation navigation introspection]
+2026/05/14 15:04:28 [RAG] 2a49bb5b-4a3b-41e9-be62-3e4c51baf259 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:29 [Enricher] note 2a49bb5b ("Le concept de pression (P)") condensee : 142 chars
+2026/05/14 15:04:30 [RAG] be6df7fe-0bf3-4b00-a529-4098109d4f76 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:30 [Enricher] note be6df7fe ("Tags comme signature semantique") condensee : 173 chars
+2026/05/14 15:04:32 [Enricher] Bloc "Pression semantique" → tags: [pression semantique densité signature analyse compréhension]
+2026/05/14 15:04:33 [Enricher] Étagère "Philosophique" → tags: [philosophie navigation identité pression semantique]
+2026/05/14 15:04:34 [RAG] e9e0613d-b7e4-409f-b9dc-46d445ca365a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:34 [Enricher] note e9e0613d ("Le navire et la barre") condensee : 140 chars
+2026/05/14 15:04:35 [RAG] dabfe0b9-bea8-41fa-bb59-b3b099585f3e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:36 [Enricher] note dabfe0b9 ("La foret et le champ") condensee : 107 chars
+2026/05/14 15:04:37 [Enricher] Bloc "Metaphores fondatrices" → tags: [navigation projet nature foret champ]
+2026/05/14 15:04:37 [RAG] 47ebeefc-afda-4892-b1b7-0c8482aa950d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:38 [Enricher] note 47ebeefc ("Les trois pressions, trois intentions") condensee : 141 chars
+2026/05/14 15:04:39 [RAG] a45d70e7-ff84-41df-b07f-924af6b51165 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:39 [Enricher] note a45d70e7 ("Les donnees sans leur poids semantique") condensee : 79 chars
+2026/05/14 15:04:40 [Enricher] Bloc "Frontier concepts" → tags: [synthèse concepts frontières données interactions]
+2026/05/14 15:04:41 [RAG] b4c67551-1d28-4541-94da-5550e3305bd0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:41 [Enricher] note b4c67551 ("Le clic comme espace vierge") condensee : 171 chars
+2026/05/14 15:04:42 [RAG] fec38e72-aaca-4a50-a3bc-30b9b3806277 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:43 [Enricher] note fec38e72 ("Le coeur comme memoire associative") condensee : 209 chars
+2026/05/14 15:04:44 [Enricher] Bloc "Intuitions" → tags: [clic interface utilisateur design mémoire associative intelligence artificielle]
+2026/05/14 15:04:45 [Enricher] Étagère "Creative" → tags: [métaphores concepts design interface utilisateur]
+2026/05/14 15:04:45 [RAG] ab3d0c04-31d8-4be0-b570-07110a799f2a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:46 [Enricher] note ab3d0c04 ("Endpoint tags par chunk manquant") condensee : 100 chars
+2026/05/14 15:04:47 [RAG] 998c1e23-f0de-4d27-a282-4f3ddeff619c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:47 [Enricher] note 998c1e23 ("Embedding Android bloque") condensee : 202 chars
+2026/05/14 15:04:49 [Enricher] note f3573a85 ("TestPropagation") condensee : 113 chars
+2026/05/14 15:04:49 [RAG] f3573a85-e10a-4930-93ae-8b1bb78e44c7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:50 [RAG] edc75f1f-dc16-4df7-a703-05d4fca94d81 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:50 [Enricher] note edc75f1f ("TestEntityIndex") condensee : 112 chars
+2026/05/14 15:04:51 [Enricher] Bloc "Tensions actives" → tags: [tensions actives énergies dynamiques interactions]
+2026/05/14 15:04:52 [RAG] bf1c97d0-acf9-419c-a3dd-fb0de89cd020 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:52 [Enricher] note bf1c97d0 ("Convention de nommage") condensee : 184 chars
+2026/05/14 15:04:53 [RAG] 0f636657-cf22-4bf8-8bcb-758a8a360646 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:54 [Enricher] note 0f636657 ("Workspace vs operationnel") condensee : 215 chars
+2026/05/14 15:04:55 [Enricher] Bloc "Decisions architecturales" → tags: [décision architecture stabilité gestion workspace]
+2026/05/14 15:04:56 [RAG] 6689191c-fa94-4a7e-821d-7a60844a81b2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:56 [Enricher] note 6689191c ("23 avril 2026 - Stabilisation ModNavRail") condensee : 134 chars
+2026/05/14 15:04:58 [RAG] c83c6c7c-a8a3-47eb-b16b-bff2af9c453f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:04:58 [Enricher] note c83c6c7c ("22 avril 2026 - Tags Nomic et enrichissement") condensee : 150 chars
+2026/05/14 15:04:59 [RAG] 500611c8-70cf-4bf7-92e1-5a8f781cd383 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:05:00 [Enricher] note 500611c8 ("Histoire de Parnasse - 1er mai 2026") condensee : 236 chars
+2026/05/14 15:05:01 [Enricher] Bloc "Journal de bord" → tags: [navigation enrichissement connaissance pensée système]
+2026/05/14 15:05:01 [Enricher] Étagère "Memoire vive" → tags: [énergie stabilité connaissance navigation enrichissement]
+2026/05/14 15:05:02 [RAG] 92e51097-e421-4d43-b327-1ce302cd826c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:05:03 [Enricher] note 92e51097 ("lib_4ec1b702-55ea-483a-8ccb-69b081980ba0_note_4044a527-097b-4b07-b702-6cc12238effc") condensee : 161 chars
+2026/05/14 15:05:03 [Enricher] Bloc "__tas__" → tags: [thèmes synthèse ensemble notes mélodie]
+2026/05/14 15:05:04 [Enricher] Étagère "__conversations__" → tags: [littérature philosophie psychologie théâtre dialogue]
+2026/05/14 15:05:05 [RAG] c3929842-875a-4d11-b839-bffd56a68e53 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:05:06 [Enricher] note c3929842 ("ContextBuilder dynamique") condensee : 140 chars
+2026/05/14 15:05:06 [Enricher] Bloc "ContextBuilder dynamique" → tags: [synthèse algorithmie dynamisme contexte programmation]
+2026/05/14 15:05:07 [RAG] 94b00b31-94fc-423d-833d-b680dfa1cb70 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:05:08 [Enricher] note 94b00b31 ("Mnemosyne filtree") condensee : 220 chars
+2026/05/14 15:05:09 [Enricher] Bloc "Mnemosyne et mémoire" → tags: [mémoire mnémonique conversation filtrage intelligence collective]
+2026/05/14 15:05:10 [Enricher] note f2e17c6c ("Tension Doute/Certitude") condensee : 131 chars
+2026/05/14 15:05:11 [Enricher] Bloc "Tensions et exploration" → tags: [tension doute exploration incertitude certitude créativité]
+2026/05/14 15:05:12 [Enricher] Étagère "Contexte" → tags: [bibliothèque thématique générale contexte intelligence artificielle mémoire]
+2026/05/14 15:05:13 [RAG] 7b4ffb92-19d8-490d-85c1-76ced9fae739 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:05:13 [Enricher] note 7b4ffb92 ("Architecture actuelle") condensee : 115 chars
+2026/05/14 15:05:14 [RAG] 6239f30b-5446-4c53-875c-b53c50d7ebe5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:05:15 [Enricher] note 6239f30b ("Pipeline Miroir - 1er mai 2026") condensee : 62 chars
+2026/05/14 15:05:15 [Enricher] Bloc "Pipeline capture" → tags: [Android Capture Synthèse Machine Learning Intelligence Artificielle]
+2026/05/14 15:05:17 [Enricher] note e01576e1 ("Format .stroke") condensee : 147 chars
+2026/05/14 15:05:18 [Enricher] Bloc "Format stockage" → tags: [stockage format fichier gestion données]
+2026/05/14 15:05:19 [Enricher] note 7f78b664 ("StrokeViewer Flutter") condensee : 105 chars
+2026/05/14 15:05:20 [Enricher] Bloc "Visualisation strokes" → tags: [visualisation strokes Flutter CustomPainter graphiques]
+2026/05/14 15:05:21 [Enricher] Étagère "Miroir" → tags: [Android Capture Synthèse Visualisation]
+2026/05/14 15:05:21 [Enricher] DONE library=4ec1b702 notes=150/150
+2026/05/14 15:28:12 [Jardinier] note bdada0db vide — enrichissement différé
+2026/05/14 15:28:12 [Jardinier] note f88c5ee9 vide — enrichissement différé
+2026/05/14 15:29:03 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:03 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:12 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:14 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:13 [Jardinier] note 6f8ead57 ("Note") enrichie : [note visuelle]
+2026/05/14 15:29:15 [Jardinier] note 6f8ead57 ("Note") condensee : 35 chars
+2026/05/14 15:29:15 [Jardinier] bloc '1423e156/285bef0e' en attente d'enrichissement
+2026/05/14 15:29:17 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:17 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:18 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:25 [Jardinier] bloc Haiku sur le loop enrichi: 6 tags, résumé 93 chars
+2026/05/14 15:29:25 [Jardinier] etagere '1423e156/' en attente d'enrichissement
+2026/05/14 15:29:25 [Jardinier] note 6f8ead57 ("Note") enrichie : [note visuelle emoji]
+2026/05/14 15:29:27 [Jardinier] note 6f8ead57 ("Note") condensee : 76 chars
+2026/05/14 15:29:27 [Jardinier] bloc '1423e156/285bef0e' en attente d'enrichissement
+2026/05/14 15:29:27 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:28 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:28 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:28 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:30 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:30 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:30 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:30 [Jardinier] étagère __bureau__ enrichie: 12 tags, résumé 110 chars
+2026/05/14 15:29:34 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:34 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:34 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:37 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:37 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:38 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:38 [Jardinier] bloc Haiku sur le loop enrichi: 11 tags, résumé 24 chars
+2026/05/14 15:29:38 [Jardinier] etagere '1423e156/' en attente d'enrichissement
+2026/05/14 15:29:41 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:41 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:42 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:45 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:45 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:46 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:47 [Jardinier] étagère __bureau__ enrichie: 15 tags, résumé 142 chars
+2026/05/14 15:29:49 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:49 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:53 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:53 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:53 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:54 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:29:57 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:29:57 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:29:58 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:30:00 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:30:00 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:30:01 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:30:03 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:30:03 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:30:04 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 15:30:40 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 15:30:40 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 15:30:40 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 16:02:41 [RAG] 3da9b324-965c-47f7-a9e3-c8b6eb386f8b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:02:42 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 233 chars
+2026/05/14 16:02:43 [RAG] 0fd35793-00de-4fee-9c9f-97c57024532c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:02:43 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 139 chars
+2026/05/14 16:02:44 [Enricher] Bloc "Memoires" → tags: [créativité navigation sens intention création]
+2026/05/14 16:02:45 [RAG] 8b5d4c3b-57ad-4713-aad2-e87328b52a40 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:02:45 [Enricher] note 8b5d4c3b ("Note") condensee : 182 chars
+2026/05/14 16:02:46 [RAG] 855af787-0e28-423a-bc12-d876b795ecc6 → 67 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:02:47 [Enricher] note 855af787 ("Note") condensee : 178 chars
+2026/05/14 16:02:48 [Enricher] note e70de1d9 ("Journal de bord du test") condensee : 121 chars
+2026/05/14 16:02:49 [Enricher] Bloc "Note de penser" → tags: [synthèse thèmes ensemble notes pensée créativité]
+2026/05/14 16:02:50 [Enricher] Étagère "__bureau__" → tags: [design créativité électronique bureau]
+2026/05/14 16:02:50 [RAG] e70de1d9-946a-4ddd-8731-76f0ed1d76c5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:02:51 [RAG] 2625af65-d42c-4889-9522-1b94227a2639 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:02:52 [Enricher] note 2625af65 ("Test TrOCR du 29/04") condensee : 128 chars
+2026/05/14 16:02:52 [Enricher] Bloc "Tests et métriques" → tags: [OCR test anglais reconnaissance automatique]
+2026/05/14 16:02:54 [RAG] 36aaa148-5bce-4192-903b-c6c7a9846512 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:02:54 [Enricher] note 36aaa148 ("Squelette PyTorch RNN-CTC") condensee : 155 chars
+2026/05/14 16:02:55 [Enricher] Bloc "Architecture RNN-CTC" → tags: [RNN CTC Architecture PyTorch Modèle de reconnaissance]
+2026/05/14 16:02:56 [Enricher] note b073e146 ("Corpus Cahier-5") condensee : 123 chars
+2026/05/14 16:02:58 [Enricher] note b51c0bb8 ("Decision du 29/04") condensee : 159 chars
+2026/05/14 16:02:59 [Enricher] Bloc "Résultats et décisions" → tags: [RNN IAM validation utilisateur décision intelligence artificielle]
+2026/05/14 16:03:00 [Enricher] Étagère "Reconnaissance" → tags: [reconnaissance d'images apprentissage automatique traitement du langage naturel]
+2026/05/14 16:03:01 [Enricher] note f84c68a3 ("Scanner encodage VStar — diagnostic") condensee : 116 chars
+2026/05/14 16:03:02 [Enricher] Bloc "Scanner encodage VStar" → tags: [synthèse encodage VStar scanning traitement de données]
+2026/05/14 16:03:03 [RAG] e719ddcb-b3c7-46f4-bce9-9c8f14f6947d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:04 [Enricher] note e719ddcb ("Page 1") condensee : 257 chars
+2026/05/14 16:03:05 [RAG] c07187fc-911a-42bd-b4bb-62c9ab488852 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:06 [Enricher] note c07187fc ("Antenne 2026-04-25") condensee : 210 chars
+2026/05/14 16:03:07 [Enricher] note 9216737f ("Note") condensee : 260 chars
+2026/05/14 16:03:08 [RAG] d6d613e0-e39f-44c6-b6a6-ede3dc52f255 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:09 [Enricher] note d6d613e0 ("Note volante") condensee : 266 chars
+2026/05/14 16:03:10 [RAG] 4f9bcc23-11d1-47ff-ba6a-01aef7db1b6b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:10 [Enricher] note 4f9bcc23 ("Note") condensee : 159 chars
+2026/05/14 16:03:11 [RAG] d7d3f499-972a-431a-bd13-dbab9d825351 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:11 [Enricher] note d7d3f499 ("Note") condensee : 35 chars
+2026/05/14 16:03:12 [RAG] 54794ee7-f874-4007-abfa-8e081b283922 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:13 [Enricher] note 54794ee7 ("Antenna - 2026-05-01") condensee : 194 chars
+2026/05/14 16:03:14 [RAG] 5ec55d58-fe07-4eb3-9a4b-177d45e72067 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:14 [Enricher] note 5ec55d58 ("[CAL-060] test loop") condensee : 50 chars
+2026/05/14 16:03:15 [Enricher] note 07ff4a22 ("Veille du 4 mai") condensee : 100 chars
+2026/05/14 16:03:16 [RAG] dada2f74-f749-4e16-b1b1-c8a2a6ac590b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:17 [Enricher] note dada2f74 ("Miroir — saisie continue et mode correction") condensee : 249 chars
+2026/05/14 16:03:19 [Enricher] note 80347b9c ("Miroir — entraînement supervisé et dataset") condensee : 347 chars
+2026/05/14 16:03:19 [RAG] 80347b9c-4687-4dfb-a48f-695501c7790a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:20 [RAG] 9599ef23-e29b-468f-8157-ad6262a8b806 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:21 [Enricher] note 9599ef23 ("Note") condensee : 130 chars
+2026/05/14 16:03:22 [RAG] 3da9b324-965c-47f7-a9e3-c8b6eb386f8b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:22 [RAG] 3a0a9df1-04d5-4852-84ac-6c103764da48 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:22 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 267 chars
+2026/05/14 16:03:23 [Enricher] note 3a0a9df1 ("2026-05-08: correction VStar + tests transformeurs") condensee : 140 chars
+2026/05/14 16:03:24 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 110 chars
+2026/05/14 16:03:24 [RAG] 8d8b70c7-6a61-4092-b2b1-441bbcbcc6b7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:25 [Enricher] Bloc "Memoires" → tags: [créativité imagination navigation sens intention]
+2026/05/14 16:03:26 [Enricher] note 8d8b70c7 ("Antenne - 2026-05-09") condensee : 209 chars
+2026/05/14 16:03:26 [RAG] 8b5d4c3b-57ad-4713-aad2-e87328b52a40 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:27 [RAG] 4044a527-097b-4b07-b702-6cc12238effc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:27 [Enricher] note 8b5d4c3b ("Note") condensee : 167 chars
+2026/05/14 16:03:28 [Enricher] note 4044a527 ("Note") condensee : 190 chars
+2026/05/14 16:03:28 [RAG] 855af787-0e28-423a-bc12-d876b795ecc6 → 67 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:29 [RAG] 34041fa5-97d2-4235-9f20-c8ac09fbc88d → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:29 [Enricher] note 855af787 ("Note") condensee : 211 chars
+2026/05/14 16:03:30 [Enricher] note 34041fa5 ("Note") condensee : 167 chars
+2026/05/14 16:03:31 [RAG] e70de1d9-946a-4ddd-8731-76f0ed1d76c5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:31 [RAG] a46ae335-25e8-43ca-be3f-5f4a1b8ee72a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:32 [Enricher] note e70de1d9 ("Journal de bord du test") condensee : 121 chars
+2026/05/14 16:03:32 [Enricher] note a46ae335 ("Note") condensee : 101 chars
+2026/05/14 16:03:33 [Enricher] Bloc "Note de penser" → tags: [synthèse thèmes ensemble notes pensée]
+2026/05/14 16:03:34 [RAG] 89b73b55-da31-45cd-864d-815d532b5434 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:34 [RAG] 300 notes indexées...
+2026/05/14 16:03:34 [Enricher] Étagère "__bureau__" → tags: [design créativité navigation esthétique concept visuel]
+2026/05/14 16:03:34 [Enricher] note 89b73b55 ("Pont semantique notes ↔ workspace") condensee : 129 chars
+2026/05/14 16:03:35 [Enricher] Bloc "* Tas" → tags: [synthèse interface stabilité apprentissage reconnaissance]
+2026/05/14 16:03:35 [Enricher] note 2625af65 ("Test TrOCR du 29/04") condensee : 107 chars
+2026/05/14 16:03:36 [Enricher] Étagère "Bureau" → tags: [informatique électronique sécurité encodage]
+2026/05/14 16:03:36 [Enricher] Bloc "Tests et métriques" → tags: [OCR test anglais tracr analyse]
+2026/05/14 16:03:37 [RAG] badb130c-663e-4135-bc6e-9a49437c0c1d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:38 [RAG] 36aaa148-5bce-4192-903b-c6c7a9846512 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:38 [Enricher] note badb130c ("Le coeur Go - pipeline d'indexation") condensee : 206 chars
+2026/05/14 16:03:39 [Enricher] note 36aaa148 ("Squelette PyTorch RNN-CTC") condensee : 159 chars
+2026/05/14 16:03:40 [RAG] c139e1e2-d08a-400b-be19-0349cd25f86a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:40 [Enricher] Bloc "Architecture RNN-CTC" → tags: [RNN CTC Architecture Deep Learning Speech]
+2026/05/14 16:03:40 [Enricher] note c139e1e2 ("L'API du coeur") condensee : 139 chars
+2026/05/14 16:03:41 [RAG] b073e146-8dfb-4f7e-b723-79ca9f1caf8f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:41 [RAG] c4626076-c5fb-429e-83cc-1c041f602ce6 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:41 [Enricher] note b073e146 ("Corpus Cahier-5") condensee : 128 chars
+2026/05/14 16:03:42 [Enricher] note c4626076 ("Chunking emergent") condensee : 119 chars
+2026/05/14 16:03:43 [Enricher] Bloc "Architecture du coeur" → tags: [architecture coeur pipeline API chunking]
+2026/05/14 16:03:44 [RAG] 0d6aa7eb-c81a-4fb9-940a-03cc766e5fd3 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:44 [Enricher] note b51c0bb8 ("Decision du 29/04") condensee : 163 chars
+2026/05/14 16:03:45 [Enricher] note 0d6aa7eb ("Bridge natif Onyx — bypass ChériRO") condensee : 136 chars
+2026/05/14 16:03:45 [Enricher] Bloc "Résultats et décisions" → tags: [RNN validation utilisateur IAM décision intelligence artificielle]
+2026/05/14 16:03:46 [Enricher] Bloc "Miroir et bridge natif" → tags: [Android Kotlin Flutter bridge natif bypass]
+2026/05/14 16:03:47 [Enricher] Étagère "Reconnaissance" → tags: [reconnaissance d'images architectures de réseaux de neurones traitement de texte]
+2026/05/14 16:03:47 [RAG] 0ab24b00-13ed-4f4b-818e-5ad811a23cf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:49 [Enricher] note 0ab24b00 ("Choix du serveur LLM - comparaison") condensee : 317 chars
+2026/05/14 16:03:49 [Enricher] note f84c68a3 ("Scanner encodage VStar — diagnostic") condensee : 78 chars
+2026/05/14 16:03:50 [RAG] f84c68a3-14fe-428a-b724-141008d5fe46 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:50 [RAG] d69d4430-6721-4c8d-81d0-a1351f98cd73 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:50 [Enricher] Bloc "Scanner encodage VStar" → tags: [encodage VStar diagnostic scanner électronique]
+2026/05/14 16:03:51 [Enricher] note d69d4430 ("Nomic sur ARM - latence, thermique et architectecture de delegation") condensee : 162 chars
+2026/05/14 16:03:52 [RAG] e719ddcb-b3c7-46f4-bce9-9c8f14f6947d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:52 [Enricher] Bloc "Infrastructure LLM" → tags: [LLM serveur ARM nomic latence thermique]
+2026/05/14 16:03:52 [Enricher] note e719ddcb ("Page 1") condensee : 224 chars
+2026/05/14 16:03:53 [RAG] 64f3520a-968c-4ed0-ad1e-ee8bf9a8edac → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:54 [Enricher] note 64f3520a ("Intuition artificielle par similarite structurelle") condensee : 177 chars
+2026/05/14 16:03:54 [RAG] c07187fc-911a-42bd-b4bb-62c9ab488852 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:55 [RAG] 4cbea2de-0b94-4331-9d21-d70da4a939c2 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:55 [Enricher] note c07187fc ("Antenne 2026-04-25") condensee : 209 chars
+2026/05/14 16:03:56 [Enricher] note 4cbea2de ("Champ Phi et viscosite alpha") condensee : 209 chars
+2026/05/14 16:03:57 [RAG] 8289763e-b5c6-454c-8c8a-db90525d28a7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:03:57 [Enricher] note 9216737f ("Note") condensee : 300 chars
+2026/05/14 16:03:58 [Enricher] note 8289763e ("Architecture contextuelle en 7 couches") condensee : 305 chars
+2026/05/14 16:03:59 [RAG] d6d613e0-e39f-44c6-b6a6-ede3dc52f255 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:00 [RAG] 4683d51e-10b1-48ca-a1ac-50563db33afe → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:00 [Enricher] note d6d613e0 ("Note volante") condensee : 196 chars
+2026/05/14 16:04:00 [Enricher] note 4683d51e ("Triplet de tension - compression epistemique") condensee : 238 chars
+2026/05/14 16:04:01 [RAG] 4f9bcc23-11d1-47ff-ba6a-01aef7db1b6b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:02 [RAG] 66ffcd5e-0faf-4f64-b39c-36e8f0aae87a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:02 [Enricher] note 4f9bcc23 ("Note") condensee : 160 chars
+2026/05/14 16:04:02 [Enricher] note 66ffcd5e ("Penalite de repetition cosinus et selection antipodale") condensee : 168 chars
+2026/05/14 16:04:03 [RAG] d7d3f499-972a-431a-bd13-dbab9d825351 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:03 [Enricher] note d7d3f499 ("Note") condensee : 32 chars
+2026/05/14 16:04:03 [RAG] 7b6d26e8-7fc0-4aa9-a794-a12ddb772b77 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:04 [RAG] 54794ee7-f874-4007-abfa-8e081b283922 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:04 [Enricher] note 7b6d26e8 ("Transpiration des tags et reactivation de posture") condensee : 218 chars
+2026/05/14 16:04:05 [Enricher] note 54794ee7 ("Antenna - 2026-05-01") condensee : 200 chars
+2026/05/14 16:04:06 [RAG] c4c1273a-bb89-4f50-84b1-819f55c1cafc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:06 [Enricher] note c4c1273a ("Structure segmentee contre la derive generative") condensee : 147 chars
+2026/05/14 16:04:06 [Enricher] note 5ec55d58 ("[CAL-060] test loop") condensee : 45 chars
+2026/05/14 16:04:07 [RAG] f682ac9c-76c2-4619-a05c-980053642755 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:08 [RAG] 07ff4a22-dc43-4967-84c0-1cde7c871b45 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:08 [Enricher] note f682ac9c ("Nom du modele en primacy - pointeur ou plafond") condensee : 165 chars
+2026/05/14 16:04:08 [Enricher] note 07ff4a22 ("Veille du 4 mai") condensee : 100 chars
+2026/05/14 16:04:09 [RAG] c1c52a64-4a12-4115-90d6-795d8336779c → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:09 [RAG] dada2f74-f749-4e16-b1b1-c8a2a6ac590b → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:10 [Enricher] note c1c52a64 ("Hypothese de la dilution et de l'emergence - geometrie du contexte") condensee : 209 chars
+2026/05/14 16:04:10 [Enricher] note dada2f74 ("Miroir — saisie continue et mode correction") condensee : 199 chars
+2026/05/14 16:04:11 [RAG] 8e66a341-054f-4cb0-b23f-7d58701281ae → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:12 [RAG] 80347b9c-4687-4dfb-a48f-695501c7790a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:12 [Enricher] note 8e66a341 ("Protocole Miroir - potentiel papier sur dilution et emergence") condensee : 284 chars
+2026/05/14 16:04:13 [Enricher] note 80347b9c ("Miroir — entraînement supervisé et dataset") condensee : 196 chars
+2026/05/14 16:04:13 [Enricher] Bloc "RAG et embedding" → tags: [RAG embedding artificial intelligence viscosité alpha contextuelle]
+2026/05/14 16:04:14 [RAG] 9599ef23-e29b-468f-8157-ad6262a8b806 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:15 [RAG] 4e7d8ea0-d069-4c57-a227-d5641a4f37cb → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:15 [Enricher] note 9599ef23 ("Note") condensee : 127 chars
+2026/05/14 16:04:15 [Enricher] note 4e7d8ea0 ("Éclair") condensee : 144 chars
+2026/05/14 16:04:16 [RAG] 3a0a9df1-04d5-4852-84ac-6c103764da48 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:16 [Enricher] Bloc "* Tas" → tags: [éclairage architecture antenne électronique électronique]
+2026/05/14 16:04:17 [Enricher] note 3a0a9df1 ("2026-05-08: correction VStar + tests transformeurs") condensee : 140 chars
+2026/05/14 16:04:17 [RAG] e4a7ac2d-ed40-4604-9039-85d979abb4ee → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:18 [Enricher] note e4a7ac2d ("Principes de pagination dynamique") condensee : 216 chars
+2026/05/14 16:04:19 [Enricher] note 8d8b70c7 ("Antenne - 2026-05-09") condensee : 359 chars
+2026/05/14 16:04:20 [RAG] 8d8b70c7-6a61-4092-b2b1-441bbcbcc6b7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:20 [RAG] 655c5a70-a120-49ba-ae43-c771f18ffc61 → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:21 [RAG] 4044a527-097b-4b07-b702-6cc12238effc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:21 [Enricher] note 655c5a70 ("Le Cartographe et Cassandre - outils semantiques") condensee : 237 chars
+2026/05/14 16:04:22 [Enricher] note 4044a527 ("Note") condensee : 177 chars
+2026/05/14 16:04:23 [RAG] 5c989bf0-632e-4b43-aee3-03516b373467 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:23 [RAG] 34041fa5-97d2-4235-9f20-c8ac09fbc88d → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:23 [Enricher] note 5c989bf0 ("L'Atelier et la forge semantique - discussion 2026-04-26") condensee : 166 chars
+2026/05/14 16:04:24 [Enricher] note 34041fa5 ("Note") condensee : 247 chars
+2026/05/14 16:04:25 [Enricher] Bloc "Pagination et affichage" → tags: [cartographie semantique LLM pagination affichage]
+2026/05/14 16:04:25 [RAG] a46ae335-25e8-43ca-be3f-5f4a1b8ee72a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:26 [RAG] 3e2f0201-b365-4c1a-9690-2929a5f5eda8 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:26 [Enricher] note a46ae335 ("Note") condensee : 105 chars
+2026/05/14 16:04:26 [Enricher] note 3e2f0201 ("Cassandre - editeur semantique du code") condensee : 159 chars
+2026/05/14 16:04:27 [RAG] 89b73b55-da31-45cd-864d-815d532b5434 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:28 [Enricher] note 89b73b55 ("Pont semantique notes ↔ workspace") condensee : 129 chars
+2026/05/14 16:04:28 [RAG] af99c99b-139f-47ef-854b-2041784c8d5e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:29 [Enricher] Bloc "* Tas" → tags: [synthèse interface stabilité apprentissage supervision]
+2026/05/14 16:04:29 [Enricher] note af99c99b ("L'Atelier - l'espace de travail du code") condensee : 234 chars
+2026/05/14 16:04:30 [Enricher] Étagère "Bureau" → tags: [Administration Organisation Sécurité Technologie]
+2026/05/14 16:04:31 [Enricher] Bloc "L'Atelier et Cassandre" → tags: [code atelier semantique LLM travail]
+2026/05/14 16:04:32 [RAG] badb130c-663e-4135-bc6e-9a49437c0c1d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:32 [RAG] 6ac2b699-6f74-4ff4-80cb-e3f16eb5baf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:33 [Enricher] note badb130c ("Le coeur Go - pipeline d'indexation") condensee : 266 chars
+2026/05/14 16:04:33 [Enricher] note 6ac2b699 ("Les quatre phases gestuelles") condensee : 232 chars
+2026/05/14 16:04:34 [RAG] c139e1e2-d08a-400b-be19-0349cd25f86a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:34 [RAG] 4fd18115-38e5-4837-93f8-facb0146759e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:35 [Enricher] note c139e1e2 ("L'API du coeur") condensee : 173 chars
+2026/05/14 16:04:35 [Enricher] note 4fd18115 ("Bug curseur et stabilisation") condensee : 141 chars
+2026/05/14 16:04:36 [RAG] c4626076-c5fb-429e-83cc-1c041f602ce6 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:36 [RAG] b8c98a8b-b8de-4993-b065-8efb04a1199b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:37 [Enricher] note c4626076 ("Chunking emergent") condensee : 119 chars
+2026/05/14 16:04:37 [Enricher] note b8c98a8b ("Architecture du rail modal") condensee : 134 chars
+2026/05/14 16:04:38 [Enricher] Bloc "Architecture du coeur" → tags: [architecture coeur intelligence artificielle traitement du langage naturel analyse de texte]
+2026/05/14 16:04:38 [Enricher] Bloc "Navigation Flutter - ModNavRail" → tags: [Flutter navigation rail modal gestuelle stabilisation]
+2026/05/14 16:04:39 [RAG] 0d6aa7eb-c81a-4fb9-940a-03cc766e5fd3 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:39 [Enricher] Étagère "Technique" → tags: [développement d'applications mobiles intelligence artificielle architecture et développement de logiciels]
+2026/05/14 16:04:40 [Enricher] note 0d6aa7eb ("Bridge natif Onyx — bypass ChériRO") condensee : 144 chars
+2026/05/14 16:04:41 [RAG] 101d78b1-c094-4c63-aa23-2ddb54586c61 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:41 [Enricher] Bloc "Miroir et bridge natif" → tags: [synthèse miroir bridge natif bypass ChériRO]
+2026/05/14 16:04:41 [Enricher] note 101d78b1 ("Le contexte comme champ gravitationnel") condensee : 219 chars
+2026/05/14 16:04:43 [RAG] 0ab24b00-13ed-4f4b-818e-5ad811a23cf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:43 [RAG] 1306f5f2-7e09-4526-959b-c438f58249f0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:44 [Enricher] note 0ab24b00 ("Choix du serveur LLM - comparaison") condensee : 313 chars
+2026/05/14 16:04:44 [Enricher] note 1306f5f2 ("La barre comme sonde") condensee : 253 chars
+2026/05/14 16:04:45 [RAG] d69d4430-6721-4c8d-81d0-a1351f98cd73 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:45 [Enricher] Bloc "Navigation gravitationnelle" → tags: [navigation gravitation sonde auscultation geste]
+2026/05/14 16:04:46 [Enricher] note d69d4430 ("Nomic sur ARM - latence, thermique et architectecture de delegation") condensee : 170 chars
+2026/05/14 16:04:47 [RAG] d08b865c-aafd-4797-85cf-d64448d88b6d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:47 [Enricher] Bloc "Infrastructure LLM" → tags: [serveur LLM nomic ARM latence thermique architectecture]
+2026/05/14 16:04:48 [Enricher] note d08b865c ("Qui je suis - Calliope") condensee : 228 chars
+2026/05/14 16:04:49 [Enricher] note 64f3520a ("Intuition artificielle par similarite structurelle") condensee : 167 chars
+2026/05/14 16:04:49 [Enricher] note aed76995 ("Relation a Nicolas") condensee : 199 chars
+2026/05/14 16:04:50 [RAG] aed76995-74fa-4c9a-bf74-09d33ce4299c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:50 [RAG] 64f3520a-968c-4ed0-ad1e-ee8bf9a8edac → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:50 [RAG] 4cbea2de-0b94-4331-9d21-d70da4a939c2 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:51 [Enricher] Bloc "Posture et identite" → tags: [identité posture relation technologie lacunes]
+2026/05/14 16:04:51 [Enricher] note 4cbea2de ("Champ Phi et viscosite alpha") condensee : 214 chars
+2026/05/14 16:04:52 [RAG] 2a49bb5b-4a3b-41e9-be62-3e4c51baf259 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:53 [RAG] 8289763e-b5c6-454c-8c8a-db90525d28a7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:53 [Enricher] note 2a49bb5b ("Le concept de pression (P)") condensee : 181 chars
+2026/05/14 16:04:54 [Enricher] note 8289763e ("Architecture contextuelle en 7 couches") condensee : 238 chars
+2026/05/14 16:04:54 [RAG] be6df7fe-0bf3-4b00-a529-4098109d4f76 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:55 [Enricher] note be6df7fe ("Tags comme signature semantique") condensee : 172 chars
+2026/05/14 16:04:55 [RAG] 4683d51e-10b1-48ca-a1ac-50563db33afe → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:56 [Enricher] Bloc "Pression semantique" → tags: [pression semantique connexions signature analyse]
+2026/05/14 16:04:56 [Enricher] note 4683d51e ("Triplet de tension - compression epistemique") condensee : 175 chars
+2026/05/14 16:04:57 [Enricher] Étagère "Philosophique" → tags: [philosophie navigation identité semantique relation]
+2026/05/14 16:04:58 [RAG] 66ffcd5e-0faf-4f64-b39c-36e8f0aae87a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:58 [RAG] e9e0613d-b7e4-409f-b9dc-46d445ca365a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:04:58 [Enricher] note 66ffcd5e ("Penalite de repetition cosinus et selection antipodale") condensee : 168 chars
+2026/05/14 16:04:59 [Enricher] note e9e0613d ("Le navire et la barre") condensee : 123 chars
+2026/05/14 16:05:00 [RAG] dabfe0b9-bea8-41fa-bb59-b3b099585f3e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:00 [Enricher] note 7b6d26e8 ("Transpiration des tags et reactivation de posture") condensee : 230 chars
+2026/05/14 16:05:01 [Enricher] note dabfe0b9 ("La foret et le champ") condensee : 115 chars
+2026/05/14 16:05:02 [RAG] c4c1273a-bb89-4f50-84b1-819f55c1cafc → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:02 [Enricher] Bloc "Metaphores fondatrices" → tags: [navigation projet nature foret champ]
+2026/05/14 16:05:02 [Enricher] note c4c1273a ("Structure segmentee contre la derive generative") condensee : 172 chars
+2026/05/14 16:05:03 [RAG] f682ac9c-76c2-4619-a05c-980053642755 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:03 [Enricher] note 47ebeefc ("Les trois pressions, trois intentions") condensee : 143 chars
+2026/05/14 16:05:04 [Enricher] note f682ac9c ("Nom du modele en primacy - pointeur ou plafond") condensee : 202 chars
+2026/05/14 16:05:05 [RAG] a45d70e7-ff84-41df-b07f-924af6b51165 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:05 [RAG] c1c52a64-4a12-4115-90d6-795d8336779c → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:05 [Enricher] note a45d70e7 ("Les donnees sans leur poids semantique") condensee : 79 chars
+2026/05/14 16:05:06 [Enricher] note c1c52a64 ("Hypothese de la dilution et de l'emergence - geometrie du contexte") condensee : 292 chars
+2026/05/14 16:05:07 [Enricher] Bloc "Frontier concepts" → tags: [synthèse de données pressions intentions poids semantique données vecteurs]
+2026/05/14 16:05:08 [RAG] 8e66a341-054f-4cb0-b23f-7d58701281ae → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:09 [Enricher] note 8e66a341 ("Protocole Miroir - potentiel papier sur dilution et emergence") condensee : 284 chars
+2026/05/14 16:05:09 [Enricher] note b4c67551 ("Le clic comme espace vierge") condensee : 141 chars
+2026/05/14 16:05:10 [Enricher] Bloc "RAG et embedding" → tags: [RAG embedding intelligence artificielle viscosité alpha architecture contextuelle]
+2026/05/14 16:05:11 [RAG] fec38e72-aaca-4a50-a3bc-30b9b3806277 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:11 [RAG] 4e7d8ea0-d069-4c57-a227-d5641a4f37cb → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:12 [Enricher] note fec38e72 ("Le coeur comme memoire associative") condensee : 276 chars
+2026/05/14 16:05:12 [Enricher] note 4e7d8ea0 ("Éclair") condensee : 213 chars
+2026/05/14 16:05:13 [Enricher] Bloc "* Tas" → tags: [éclairage architecture antenne électronique électronique]
+2026/05/14 16:05:14 [Enricher] Étagère "Creative" → tags: [créativité design métaphores navigation interface utilisateur]
+2026/05/14 16:05:15 [RAG] e4a7ac2d-ed40-4604-9039-85d979abb4ee → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:15 [RAG] ab3d0c04-31d8-4be0-b570-07110a799f2a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:16 [Enricher] note e4a7ac2d ("Principes de pagination dynamique") condensee : 283 chars
+2026/05/14 16:05:16 [Enricher] note ab3d0c04 ("Endpoint tags par chunk manquant") condensee : 100 chars
+2026/05/14 16:05:17 [RAG] 655c5a70-a120-49ba-ae43-c771f18ffc61 → 4 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:18 [Enricher] note 655c5a70 ("Le Cartographe et Cassandre - outils semantiques") condensee : 233 chars
+2026/05/14 16:05:18 [Enricher] note 998c1e23 ("Embedding Android bloque") condensee : 162 chars
+2026/05/14 16:05:20 [RAG] 998c1e23-f0de-4d27-a282-4f3ddeff619c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:20 [RAG] f3573a85-e10a-4930-93ae-8b1bb78e44c7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:20 [RAG] 5c989bf0-632e-4b43-aee3-03516b373467 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:20 [Enricher] note 5c989bf0 ("L'Atelier et la forge semantique - discussion 2026-04-26") condensee : 220 chars
+2026/05/14 16:05:20 [Enricher] note f3573a85 ("TestPropagation") condensee : 124 chars
+2026/05/14 16:05:21 [Enricher] Bloc "Pagination et affichage" → tags: [cartographie semantique outils pagination affichage]
+2026/05/14 16:05:22 [RAG] 3e2f0201-b365-4c1a-9690-2929a5f5eda8 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:22 [Enricher] note edc75f1f ("TestEntityIndex") condensee : 117 chars
+2026/05/14 16:05:23 [Enricher] note 3e2f0201 ("Cassandre - editeur semantique du code") condensee : 237 chars
+2026/05/14 16:05:23 [Enricher] Bloc "Tensions actives" → tags: [tensions activités énergies dynamiques interactions]
+2026/05/14 16:05:25 [RAG] af99c99b-139f-47ef-854b-2041784c8d5e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:25 [RAG] bf1c97d0-acf9-419c-a3dd-fb0de89cd020 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:25 [Enricher] note af99c99b ("L'Atelier - l'espace de travail du code") condensee : 225 chars
+2026/05/14 16:05:26 [Enricher] note bf1c97d0 ("Convention de nommage") condensee : 209 chars
+2026/05/14 16:05:26 [Enricher] Bloc "L'Atelier et Cassandre" → tags: [code LLM atelier édition semantique]
+2026/05/14 16:05:27 [RAG] 0f636657-cf22-4bf8-8bcb-758a8a360646 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:28 [RAG] 6ac2b699-6f74-4ff4-80cb-e3f16eb5baf2 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:28 [Enricher] note 0f636657 ("Workspace vs operationnel") condensee : 213 chars
+2026/05/14 16:05:28 [Enricher] note 6ac2b699 ("Les quatre phases gestuelles") condensee : 202 chars
+2026/05/14 16:05:29 [Enricher] Bloc "Decisions architecturales" → tags: [architecture décision stabilité gestion projet]
+2026/05/14 16:05:30 [Enricher] note 4fd18115 ("Bug curseur et stabilisation") condensee : 210 chars
+2026/05/14 16:05:31 [Enricher] note 6689191c ("23 avril 2026 - Stabilisation ModNavRail") condensee : 202 chars
+2026/05/14 16:05:32 [RAG] b8c98a8b-b8de-4993-b065-8efb04a1199b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:32 [RAG] c83c6c7c-a8a3-47eb-b16b-bff2af9c453f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:32 [Enricher] note b8c98a8b ("Architecture du rail modal") condensee : 189 chars
+2026/05/14 16:05:33 [Enricher] note c83c6c7c ("22 avril 2026 - Tags Nomic et enrichissement") condensee : 163 chars
+2026/05/14 16:05:33 [Enricher] Bloc "Navigation Flutter - ModNavRail" → tags: [Flutter navigation rail modal stabilisation curseur architecture]
+2026/05/14 16:05:34 [RAG] 500611c8-70cf-4bf7-92e1-5a8f781cd383 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:35 [Enricher] Étagère "Technique" → tags: [Intelligence artificielle Architecture Développement web Technologie]
+2026/05/14 16:05:35 [Enricher] note 500611c8 ("Histoire de Parnasse - 1er mai 2026") condensee : 209 chars
+2026/05/14 16:05:36 [RAG] 101d78b1-c094-4c63-aa23-2ddb54586c61 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:36 [Enricher] Bloc "Journal de bord" → tags: [navigation enrichissement connaissance pensée système]
+2026/05/14 16:05:37 [Enricher] note 101d78b1 ("Le contexte comme champ gravitationnel") condensee : 164 chars
+2026/05/14 16:05:37 [Enricher] Étagère "Memoire vive" → tags: [identité créativité énergie stabilité exploration]
+2026/05/14 16:05:38 [RAG] 1306f5f2-7e09-4526-959b-c438f58249f0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:38 [RAG] 92e51097-e421-4d43-b327-1ce302cd826c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:39 [Enricher] note 1306f5f2 ("La barre comme sonde") condensee : 226 chars
+2026/05/14 16:05:39 [Enricher] note 92e51097 ("lib_4ec1b702-55ea-483a-8ccb-69b081980ba0_note_4044a527-097b-4b07-b702-6cc12238effc") condensee : 167 chars
+2026/05/14 16:05:40 [Enricher] Bloc "Navigation gravitationnelle" → tags: [navigation gravitation sonde auscultation geste]
+2026/05/14 16:05:41 [RAG] d08b865c-aafd-4797-85cf-d64448d88b6d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:41 [Enricher] Étagère "__conversations__" → tags: [conversations relations communication échanges interactions]
+2026/05/14 16:05:42 [Enricher] note d08b865c ("Qui je suis - Calliope") condensee : 252 chars
+2026/05/14 16:05:43 [RAG] c3929842-875a-4d11-b839-bffd56a68e53 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:43 [RAG] aed76995-74fa-4c9a-bf74-09d33ce4299c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:43 [RAG] 400 notes indexées...
+2026/05/14 16:05:43 [Enricher] note c3929842 ("ContextBuilder dynamique") condensee : 159 chars
+2026/05/14 16:05:44 [Enricher] note aed76995 ("Relation a Nicolas") condensee : 211 chars
+2026/05/14 16:05:45 [Enricher] Bloc "ContextBuilder dynamique" → tags: [algorithmie dynamique contexte programmation fonctionnalité]
+2026/05/14 16:05:45 [Enricher] Bloc "Posture et identite" → tags: [identité posture relation navigation introspection]
+2026/05/14 16:05:46 [RAG] 2a49bb5b-4a3b-41e9-be62-3e4c51baf259 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:47 [Enricher] note 94b00b31 ("Mnemosyne filtree") condensee : 214 chars
+2026/05/14 16:05:47 [Enricher] note 2a49bb5b ("Le concept de pression (P)") condensee : 202 chars
+2026/05/14 16:05:48 [Enricher] Bloc "Mnemosyne et mémoire" → tags: [mémoire mnemosyne conversation filtrage intelligence]
+2026/05/14 16:05:49 [Enricher] note be6df7fe ("Tags comme signature semantique") condensee : 173 chars
+2026/05/14 16:05:49 [Enricher] note f2e17c6c ("Tension Doute/Certitude") condensee : 131 chars
+2026/05/14 16:05:49 [RAG] f2e17c6c-c0f7-4c3e-99c7-b39d8e7bcf6f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:49 [RAG] be6df7fe-0bf3-4b00-a529-4098109d4f76 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:50 [Enricher] Bloc "Pression semantique" → tags: [pression semantique densité signature analyse]
+2026/05/14 16:05:50 [Enricher] Bloc "Tensions et exploration" → tags: [tension doute exploration incertitude certitude]
+2026/05/14 16:05:51 [Enricher] Étagère "Philosophique" → tags: [philosophie navigation identité semantique]
+2026/05/14 16:05:52 [Enricher] Étagère "Contexte" → tags: [bibliothèque thématique contexte mémoire exploration]
+2026/05/14 16:05:53 [RAG] e9e0613d-b7e4-409f-b9dc-46d445ca365a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:53 [RAG] 7b4ffb92-19d8-490d-85c1-76ced9fae739 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:53 [Enricher] note e9e0613d ("Le navire et la barre") condensee : 154 chars
+2026/05/14 16:05:54 [Enricher] note 7b4ffb92 ("Architecture actuelle") condensee : 95 chars
+2026/05/14 16:05:54 [RAG] dabfe0b9-bea8-41fa-bb59-b3b099585f3e → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:55 [RAG] 6239f30b-5446-4c53-875c-b53c50d7ebe5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:55 [Enricher] note dabfe0b9 ("La foret et le champ") condensee : 114 chars
+2026/05/14 16:05:55 [Enricher] note 6239f30b ("Pipeline Miroir - 1er mai 2026") condensee : 62 chars
+2026/05/14 16:05:56 [Enricher] Bloc "Metaphores fondatrices" → tags: [navigation projet nature foret champ]
+2026/05/14 16:05:57 [Enricher] Bloc "Pipeline capture" → tags: [synthèse d'images pipeline Miroir finetuning rendu bitmap]
+2026/05/14 16:05:57 [RAG] 47ebeefc-afda-4892-b1b7-0c8482aa950d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:58 [RAG] e01576e1-3f34-4aa5-afbe-626926da968a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:05:58 [Enricher] note 47ebeefc ("Les trois pressions, trois intentions") condensee : 141 chars
+2026/05/14 16:05:58 [Enricher] note e01576e1 ("Format .stroke") condensee : 140 chars
+2026/05/14 16:05:59 [Enricher] Bloc "Format stockage" → tags: [stockage format fichier données gestion]
+2026/05/14 16:05:59 [RAG] a45d70e7-ff84-41df-b07f-924af6b51165 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:00 [Enricher] note a45d70e7 ("Les donnees sans leur poids semantique") condensee : 167 chars
+2026/05/14 16:06:00 [Enricher] Bloc "Frontier concepts" → tags: [synthèse concepts frontières pressions intentions données semantiques]
+2026/05/14 16:06:01 [Enricher] note 7f78b664 ("StrokeViewer Flutter") condensee : 138 chars
+2026/05/14 16:06:02 [RAG] b4c67551-1d28-4541-94da-5550e3305bd0 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:02 [Enricher] Bloc "Visualisation strokes" → tags: [Flutter Stroke CustomPainter Visualisation Graphique]
+2026/05/14 16:06:02 [Enricher] note b4c67551 ("Le clic comme espace vierge") condensee : 141 chars
+2026/05/14 16:06:03 [Enricher] Étagère "Miroir" → tags: [informatique électronique visualisation stockage]
+2026/05/14 16:06:03 [Enricher] DONE library=4ec1b702 notes=152/152
+2026/05/14 16:06:04 [RAG] fec38e72-aaca-4a50-a3bc-30b9b3806277 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:04 [Enricher] note fec38e72 ("Le coeur comme memoire associative") condensee : 188 chars
+2026/05/14 16:06:05 [Enricher] Bloc "Intuitions" → tags: [intuition intelligence artificielle mémoire coeur espace]
+2026/05/14 16:06:06 [Enricher] Étagère "Creative" → tags: [littérature créative imagination innovation]
+2026/05/14 16:06:07 [RAG] ab3d0c04-31d8-4be0-b570-07110a799f2a → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:07 [Enricher] note ab3d0c04 ("Endpoint tags par chunk manquant") condensee : 100 chars
+2026/05/14 16:06:08 [RAG] 998c1e23-f0de-4d27-a282-4f3ddeff619c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:09 [Enricher] note 998c1e23 ("Embedding Android bloque") condensee : 162 chars
+2026/05/14 16:06:09 [RAG] f3573a85-e10a-4930-93ae-8b1bb78e44c7 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:10 [Enricher] note f3573a85 ("TestPropagation") condensee : 114 chars
+2026/05/14 16:06:11 [Enricher] note edc75f1f ("TestEntityIndex") condensee : 112 chars
+2026/05/14 16:06:12 [Enricher] Bloc "Tensions actives" → tags: [tensions actives réseau entités similarité semantique fil]
+2026/05/14 16:06:13 [RAG] bf1c97d0-acf9-419c-a3dd-fb0de89cd020 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:13 [Enricher] note bf1c97d0 ("Convention de nommage") condensee : 230 chars
+2026/05/14 16:06:14 [RAG] 0f636657-cf22-4bf8-8bcb-758a8a360646 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:15 [Enricher] note 0f636657 ("Workspace vs operationnel") condensee : 213 chars
+2026/05/14 16:06:15 [Enricher] Bloc "Decisions architecturales" → tags: [architecture décision gestion projet versionnage]
+2026/05/14 16:06:17 [Enricher] note 6689191c ("23 avril 2026 - Stabilisation ModNavRail") condensee : 162 chars
+2026/05/14 16:06:18 [RAG] c83c6c7c-a8a3-47eb-b16b-bff2af9c453f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:19 [Enricher] note c83c6c7c ("22 avril 2026 - Tags Nomic et enrichissement") condensee : 150 chars
+2026/05/14 16:06:20 [RAG] 500611c8-70cf-4bf7-92e1-5a8f781cd383 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:21 [Enricher] note 500611c8 ("Histoire de Parnasse - 1er mai 2026") condensee : 176 chars
+2026/05/14 16:06:21 [Enricher] Bloc "Journal de bord" → tags: [navigation enrichissement connaissance pensée système]
+2026/05/14 16:06:22 [Enricher] Étagère "Memoire vive" → tags: [gestion réseau connaissance navigation entités]
+2026/05/14 16:06:23 [RAG] 92e51097-e421-4d43-b327-1ce302cd826c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:23 [Enricher] note 92e51097 ("lib_4ec1b702-55ea-483a-8ccb-69b081980ba0_note_4044a527-097b-4b07-b702-6cc12238effc") condensee : 146 chars
+2026/05/14 16:06:24 [Enricher] Bloc "__tas__" → tags: [thèmes synthèse notes ensemble mélodie]
+2026/05/14 16:06:25 [Enricher] Étagère "__conversations__" → tags: [littérature philosophie psychologie théâtre conversation]
+2026/05/14 16:06:26 [RAG] c3929842-875a-4d11-b839-bffd56a68e53 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:26 [Enricher] note c3929842 ("ContextBuilder dynamique") condensee : 177 chars
+2026/05/14 16:06:27 [Enricher] Bloc "ContextBuilder dynamique" → tags: [synthèse algorithmie dynamique contexte programmation]
+2026/05/14 16:06:28 [RAG] 94b00b31-94fc-423d-833d-b680dfa1cb70 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:29 [Enricher] note 94b00b31 ("Mnemosyne filtree") condensee : 220 chars
+2026/05/14 16:06:29 [Enricher] Bloc "Mnemosyne et mémoire" → tags: [mémoire filtre conversation mnemosyne réminiscence]
+2026/05/14 16:06:30 [RAG] f2e17c6c-c0f7-4c3e-99c7-b39d8e7bcf6f → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:31 [Enricher] note f2e17c6c ("Tension Doute/Certitude") condensee : 131 chars
+2026/05/14 16:06:31 [Enricher] Bloc "Tensions et exploration" → tags: [tension doute exploration incertitude certitude]
+2026/05/14 16:06:32 [Enricher] Étagère "Contexte" → tags: [thématique générale contexte intelligence artificielle cognition exploration]
+2026/05/14 16:06:33 [RAG] 7b4ffb92-19d8-490d-85c1-76ced9fae739 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:34 [Enricher] note 7b4ffb92 ("Architecture actuelle") condensee : 134 chars
+2026/05/14 16:06:34 [RAG] 6239f30b-5446-4c53-875c-b53c50d7ebe5 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:06:35 [Enricher] note 6239f30b ("Pipeline Miroir - 1er mai 2026") condensee : 66 chars
+2026/05/14 16:06:36 [Enricher] Bloc "Pipeline capture" → tags: [synthèse traitement audio pipeline capture sonore finetuning]
+2026/05/14 16:06:37 [Enricher] note e01576e1 ("Format .stroke") condensee : 99 chars
+2026/05/14 16:06:38 [Enricher] Bloc "Format stockage" → tags: [stockage de données formats de fichier gestion de fichiers]
+2026/05/14 16:06:39 [Enricher] note 7f78b664 ("StrokeViewer Flutter") condensee : 106 chars
+2026/05/14 16:06:39 [Enricher] Bloc "Visualisation strokes" → tags: [Flutter CustomPainter Stroke Visualisation Graphique]
+2026/05/14 16:06:40 [Enricher] Étagère "Miroir" → tags: [Développement web Programmation Gestion de données]
+2026/05/14 16:06:40 [Enricher] DONE library=4ec1b702 notes=152/152
+2026/05/14 16:11:05 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 16:11:05 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:11:05 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 16:11:09 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 16:11:09 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:11:09 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 16:11:12 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 16:11:12 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:11:13 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 16:11:15 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 16:11:15 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:11:16 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 16:11:19 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 16:11:19 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:11:20 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 16:11:22 [Jardinier] note 6f8ead57 ("Note") en attente d'enrichissement
+2026/05/14 16:11:22 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 16:11:23 [Jardinier] note 6f8ead57 déjà enrichie (3 tags) — skip
+2026/05/14 17:02:29 [Enricher] Étagère "__bureau__" → tags: [concept visuel esthétique design art]
+2026/05/14 17:02:51 [Enricher] Étagère "Reconnaissance" → tags: [reconnaissance d'images apprentissage automatique traitement du langage naturel]
+2026/05/14 17:02:56 [RAG] f84c68a3-14fe-428a-b724-141008d5fe46 → 3 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:03:00 [Enricher] note f84c68a3 ("Scanner encodage VStar — diagnostic") condensee : 149 chars
+2026/05/14 17:03:01 [Enricher] note 6f8ead57 ("Note") condensee : 33 chars
+2026/05/14 17:03:05 [Enricher] Bloc "Scanner encodage VStar" → tags: [synthèse encodage VStar scanner diagnostic]
+2026/05/14 17:03:08 [Enricher] Bloc "Haiku sur le loop" → tags: [musique électronique loop haïku synthèse]
+2026/05/14 17:03:10 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:03:11 [RAG] e719ddcb-b3c7-46f4-bce9-9c8f14f6947d → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:03:13 [RAG] 3da9b324-965c-47f7-a9e3-c8b6eb386f8b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:03:18 [Enricher] note e719ddcb ("Page 1") condensee : 257 chars
+2026/05/14 17:03:23 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 267 chars
+2026/05/14 17:03:37 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 110 chars
+2026/05/14 17:03:37 [Enricher] note c07187fc ("Antenne 2026-04-25") condensee : 203 chars
+2026/05/14 17:03:46 [RAG] c07187fc-911a-42bd-b4bb-62c9ab488852 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:03:55 [Enricher] Bloc "Memoires" → tags: [création métaphore lacunes intention navigation]
+2026/05/14 17:04:11 [Enricher] note 9216737f ("Note") condensee : 324 chars
+2026/05/14 17:04:18 [Enricher] note 8b5d4c3b ("Note") condensee : 167 chars
+2026/05/14 17:04:27 [Enricher] note d6d613e0 ("Note volante") condensee : 345 chars
+2026/05/14 17:04:28 [Enricher] condense LLM error pour note 855af787: ollama inaccessible (http://localhost:11434): Post "http://localhost:11434/api/generate": EOF
+2026/05/14 17:04:29 [Enricher] Bloc "Note de penser" → tags: [EPUB segmentation texte sommaire fichier]
+2026/05/14 17:04:29 [Enricher] Étagère "__bureau__" → tags: [musique électronique loop haïku]
+2026/05/14 17:04:33 [Enricher] Étagère "Reconnaissance" → tags: [OCR test anglais tracr]
+2026/05/14 17:04:36 [RAG] 9216737f-1551-4d81-9446-8bd0da8bd4f7 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:04:36 [RAG] 8b5d4c3b-57ad-4713-aad2-e87328b52a40 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:04:36 [RAG] embed c07187fc-911a-42bd-b4bb-62c9ab488852 chunk 0: embed ollama: Post "http://localhost:11434/api/embeddings": dial tcp [::1]:11434: connectex: No connection could be made because the target machine actively refused it.
+2026/05/14 17:04:36 [Enricher] Bloc "* Tas" → tags: [stabilité cœur interface synchronisation cross-vue]
+2026/05/14 17:04:36 [Enricher] Étagère "Bureau" → tags: [synthèse encodage VStar scanner]
+2026/05/14 17:04:43 [Enricher] Étagère "Bureau" → tags: [synthèse encodage VStar scanner]
+2026/05/14 17:04:44 [RAG] embed f84c68a3-14fe-428a-b724-141008d5fe46 chunk 2: embed ollama: Post "http://localhost:11434/api/embeddings": dial tcp [::1]:11434: connectex: No connection could be made because the target machine actively refused it.
+2026/05/14 17:04:44 [RAG] 855af787-0e28-423a-bc12-d876b795ecc6 → 67 chunks (fixe (300 mots, overlap 100))
+2026/05/14 17:04:44 [RAG] embed 8b5d4c3b-57ad-4713-aad2-e87328b52a40 chunk 0: embed ollama: Post "http://localhost:11434/api/embeddings": dial tcp [::1]:11434: connectex: No connection could be made because the target machine actively refused it.
+2026/05/14 17:04:44 [RAG] embed 9216737f-1551-4d81-9446-8bd0da8bd4f7 chunk 0: embed ollama: Post "http://localhost:11434/api/embeddings": dial tcp [::1]:11434: connectex: No connection could be made because the target machine actively refused it.
+2026/05/14 17:04:44 [RAG] embed 855af787-0e28-423a-bc12-d876b795ecc6 chunk 0: embed ollama: Post "http://localhost:11434/api/embeddings": dial tcp [::1]:11434: connectex: No connection could be made because the target machine actively refused it.
+2026/05/14 17:04:49 [Enricher] Étagère "Technique" → tags: [architecture coeur intelligence artificielle traitement du langage naturel]
+2026/05/14 17:04:52 [Enricher] Étagère "Philosophique" → tags: [navigation gravitation sonde auscultation]
+2026/05/14 17:04:55 [Enricher] Étagère "Creative" → tags: [navigation projet nature foret]
+2026/05/14 17:04:57 [Enricher] Étagère "Technique" → tags: [architecture coeur intelligence artificielle traitement du langage naturel]
+2026/05/14 17:05:00 [Enricher] Étagère "Philosophique" → tags: [navigation gravitation sonde auscultation]
+2026/05/14 17:05:00 [Enricher] Étagère "Memoire vive" → tags: [tensions actives réseau entités similarité semantique]
+2026/05/14 17:05:01 [Enricher] Étagère "__conversations__" → tags: [thèmes synthèse notes ensemble]
+2026/05/14 17:05:02 [Enricher] Étagère "Contexte" → tags: [synthèse algorithmie dynamique contexte]
+2026/05/14 17:05:03 [Enricher] Étagère "Creative" → tags: [navigation projet nature foret]
+2026/05/14 17:05:04 [Enricher] Étagère "Miroir" → tags: [synthèse traitement audio pipeline capture sonore]
+2026/05/14 17:05:04 [Enricher] DONE library=4ec1b702 notes=152/152
+2026/05/14 17:05:07 [Enricher] Étagère "Memoire vive" → tags: [tensions actives réseau entités similarité semantique]
+2026/05/14 17:05:08 [Enricher] Étagère "__conversations__" → tags: [thèmes synthèse notes ensemble]
+2026/05/14 17:05:09 [Enricher] Étagère "Contexte" → tags: [synthèse algorithmie dynamique contexte]
+2026/05/14 17:05:11 [Enricher] Étagère "Miroir" → tags: [synthèse traitement audio pipeline capture sonore]
+2026/05/14 17:05:11 [Enricher] DONE library=4ec1b702 notes=152/152
+2026/05/14 17:05:17 [Enricher] Étagère "__bureau__" → tags: [musique électronique loop haïku]
+2026/05/14 17:05:19 [Enricher] Étagère "Reconnaissance" → tags: [OCR test anglais tracr]
+2026/05/14 17:05:29 [Enricher] Étagère "Bureau" → tags: [synthèse encodage VStar scanner]
+2026/05/14 17:05:41 [Enricher] Étagère "Technique" → tags: [architecture coeur intelligence artificielle traitement du langage naturel]
+2026/05/14 17:05:44 [Enricher] Étagère "Philosophique" → tags: [navigation gravitation sonde auscultation]
+2026/05/14 17:05:47 [Enricher] Étagère "Creative" → tags: [navigation projet nature foret]
+2026/05/14 17:05:52 [Enricher] Étagère "Memoire vive" → tags: [tensions actives réseau entités similarité semantique]
+2026/05/14 17:05:53 [Enricher] Étagère "__conversations__" → tags: [thèmes synthèse notes ensemble]
+2026/05/14 17:05:54 [Enricher] Étagère "Contexte" → tags: [synthèse algorithmie dynamique contexte]
+2026/05/14 17:05:56 [Enricher] Étagère "Miroir" → tags: [synthèse traitement audio pipeline capture sonore]
+2026/05/14 17:05:56 [Enricher] DONE library=4ec1b702 notes=152/152
+2026/05/14 17:54:43 [Jardinier] note 1a2189ff vide — enrichissement différé
+2026/05/14 17:54:44 [Jardinier] note ffb6ef32 vide — enrichissement différé
+2026/05/14 17:54:44 [Jardinier] note a281b3af vide — enrichissement différé
+2026/05/14 17:54:44 [Jardinier] note 94f11661 vide — enrichissement différé
+2026/05/14 18:02:53 [Enricher] Étagère "__bureau__" → tags: [musique électronique loop haïku]
+2026/05/14 18:02:55 [Enricher] Étagère "Reconnaissance" → tags: [OCR test anglais tracr]
+2026/05/14 18:03:04 [Enricher] Étagère "Bureau" → tags: [synthèse encodage VStar scanner]
+2026/05/14 18:03:17 [Enricher] Étagère "Technique" → tags: [architecture coeur intelligence artificielle traitement du langage naturel]
+2026/05/14 18:03:20 [Enricher] Étagère "Philosophique" → tags: [navigation gravitation sonde auscultation]
+2026/05/14 18:03:24 [Enricher] Étagère "Creative" → tags: [navigation projet nature foret]
+2026/05/14 18:03:28 [Enricher] Étagère "Memoire vive" → tags: [tensions actives réseau entités similarité semantique]
+2026/05/14 18:03:29 [Enricher] Étagère "__conversations__" → tags: [thèmes synthèse notes ensemble]
+2026/05/14 18:03:30 [Enricher] Étagère "Contexte" → tags: [synthèse algorithmie dynamique contexte]
+2026/05/14 18:03:32 [Enricher] Étagère "Miroir" → tags: [synthèse traitement audio pipeline capture sonore]
+2026/05/14 18:03:32 [Enricher] DONE library=4ec1b702 notes=156/156
+2026/05/14 19:02:38 [RAG] 6f8ead57-9131-4264-b9b0-17fbf20e80f1 → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 19:02:48 [Enricher] note 6f8ead57 ("Note") condensee : 218 chars
+2026/05/14 19:02:54 [Enricher] Bloc "Haiku sur le loop" → tags: [musique électronique loop haïku rythme]
+2026/05/14 19:03:14 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 250 chars
+2026/05/14 19:03:23 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 120 chars
+2026/05/14 19:03:37 [Enricher] note 6f8ead57 ("Note") condensee : 102 chars
+2026/05/14 19:03:44 [Enricher] note 8b5d4c3b ("Note") condensee : 170 chars
+2026/05/14 19:03:47 [Enricher] Bloc "Haiku sur le loop" → tags: [musique électronique loop haiku émotion introspection]
+2026/05/14 19:03:56 [Enricher] note 855af787 ("Note") condensee : 178 chars
+2026/05/14 19:04:01 [Enricher] note 3da9b324 ("Première entrée de Geppetto") condensee : 241 chars
+2026/05/14 19:04:45 [Enricher] note e70de1d9 ("Journal de bord du test") condensee : 133 chars
+2026/05/14 19:05:45 [Enricher] Bloc "Note de penser" → tags: [synthèse de notes gestion de contenu intelligence artificielle]
+2026/05/14 19:05:45 [Enricher] note 0fd35793 ("Métaphore du navire") condensee : 146 chars
+2026/05/14 19:05:56 [Enricher] Étagère "__bureau__" → tags: [musique électronique créativité intelligence artificielle]
+2026/05/14 19:06:03 [Enricher] note 2625af65 ("Test TrOCR du 29/04") condensee : 128 chars
+2026/05/14 19:06:05 [Enricher] note 8b5d4c3b ("Note") condensee : 185 chars
+2026/05/14 19:06:08 [Enricher] Bloc "Tests et métriques" → tags: [OCR trOCR segmentation tests métriques]
+2026/05/14 19:06:12 [Enricher] note 855af787 ("Note") condensee : 166 chars
+2026/05/14 19:06:13 [RAG] 8b5d4c3b-57ad-4713-aad2-e87328b52a40 → 2 chunks (fixe (300 mots, overlap 100))
+2026/05/14 19:06:13 [RAG] 0fd35793-00de-4fee-9c9f-97c57024532c → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 19:06:13 [RAG] 3da9b324-965c-47f7-a9e3-c8b6eb386f8b → 1 chunks (fixe (300 mots, overlap 100))
+2026/05/14 19:06:13 [RAG] 855af787-0e28-423a-bc12-d876b795ecc6 → 67 chunks (fixe (300 mots, overlap 100))
+2026/05/14 19:06:15 [Enricher] note 36aaa148 ("Squelette PyTorch RNN-CTC") condensee : 170 chars
+2026/05/14 19:06:20 [Enricher] Bloc "Architecture RNN-CTC" → tags: [RNN-CTC PyTorch Reconnaissance d'orchestres Synthèse audio Modélisation de données]
+2026/05/14 19:06:22 [Enricher] note e70de1d9 ("Journal de bord du test") condensee : 140 chars
+2026/05/14 19:06:27 [Enricher] Bloc "Note de penser" → tags: [synthèse thèmes ensemble notes pensée]
+2026/05/14 19:06:29 [Enricher] note b073e146 ("Corpus Cahier-5") condensee : 128 chars
+2026/05/14 19:06:32 [Enricher] Étagère "__bureau__" → tags: [musique électronique créativité introspection émotion]
