@@ -86,6 +86,8 @@ func (e *ParnasseExecutor) Execute(call ToolCall) ToolResult {
 		return e.updateNote(call)
 	case "create_bloc":
 		return e.createBloc(call)
+	case "create_etagere":
+		return e.createBloc(call) // alias — une étagère = un bloc dans Parnasse
 	case "move_note":
 		return e.moveNote(call)
 	case "tag_note":
@@ -788,6 +790,16 @@ func (e *ParnasseExecutor) createNote(call ToolCall) ToolResult {
 			blID = resolvedID
 		}
 	}
+	// Alias: "bloc" = "bloc_title" (DeepSeek utilise le nom court)
+	if blID == "" && blocTitle == "" {
+		blocTitle = call.Args["bloc"]
+		if blocTitle != "" {
+			resolvedID := e.findBlocByTitle(libID, etID, blocTitle)
+			if resolvedID != "" {
+				blID = resolvedID
+			}
+		}
+	}
 
 	if blID == "" || title == "" {
 		return errResult(call.Tool, "args bloc_id (ou bloc_title) et title requis")
@@ -909,6 +921,7 @@ func (e *ParnasseExecutor) patchNote(call ToolCall) ToolResult {
 
 func (e *ParnasseExecutor) createBloc(call ToolCall) ToolResult {
 	libID := call.Args["library_id"]
+	if libID == "" { libID = call.Args["library"] } // alias DeepSeek
 	etID  := call.Args["etagere_id"]
 	title := call.Args["title"]
 

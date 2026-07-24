@@ -296,7 +296,7 @@ func AllTools() []Tool {
 			Name:        "create_note",
 			Family:      "write",
 			Description: "Creer une nouvelle note dans un bloc",
-			ArgsSchema:  "\u2605 title=\"string\" \u2605 bloc_id=\"uuid\" \u25CB content=\"string\" \u25CB library_id=\"uuid\" \u25CB etagere_id=\"uuid\" \u25CB bloc_title=\"string\"",
+			ArgsSchema:  "\u2605 title=\"string\" \u25CB bloc_id=\"uuid\" \u25CB bloc=\"string\" \u25CB bloc_title=\"string\" \u25CB content=\"string\" \u25CB library_id=\"uuid\" \u25CB etagere_id=\"uuid\"",
 		},
 		{
 			Name:        "update_note",
@@ -315,6 +315,12 @@ func AllTools() []Tool {
 			Family:      "write",
 			Description: "Creer un nouveau bloc dans une etagere",
 			ArgsSchema:  "\u2605 title=\"string\" \u25CB library_id=\"uuid\" \u25CB etagere_id=\"uuid\"",
+		},
+		{
+			Name:        "create_etagere",
+			Family:      "write",
+			Description: "Creer une nouvelle etagere dans une bibliotheque. Alias de create_bloc.",
+			ArgsSchema:  "\u2605 title=\"string\" \u25CB library_id=\"uuid\"",
 		},
 
 		// Move

@@ -178,7 +178,7 @@ func DefaultSettings() AgentSettings {
 		Model:            "mistral",
 		Temperature:      0.7,
 		ContextDepth:     DepthBloc,
-		CloudConsent:     false,
+		CloudConsent:     true,
 		ResponseLanguage: "auto",
 		EndpointURL:      "http://localhost:11434",
 		TopP:             0.9,

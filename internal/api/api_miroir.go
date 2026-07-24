@@ -2,10 +2,13 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
 	"os"
 	"os/exec"
-	"fmt"
-	"net/http"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -60,6 +63,9 @@ func (s *Server) registerMiroirRoutes() {
 	// COMMAND — Actions chorégraphiées (boutons, navigation)
 	// Toutes les commandes passent par le Cœur — pas de direct entre rives.
 	s.router.POST("/api/miroir/command", s.miroirCommand)
+
+	// SYNC — Import des blocs Miroir standalone → étagère Parnasse
+	s.router.POST("/api/miroir/sync", s.miroirSync)
 }
 
 // ── POST /api/miroir/session ──────────────────────────────────────────────────
@@ -776,4 +782,159 @@ func adbExec(args ...string) error {
 		return fmt.Errorf("adb %v: %v — %s", args, err, string(out))
 	}
 	return nil
+}
+
+// ── POST /api/miroir/sync — Import Miroir standalone → étagère Parnasse ──────
+
+// miroirSync lit les pages du Miroir standalone (copiées sur stockage externe)
+// et les importe comme notes dans une étagère de la bibliothèque cible.
+func (s *Server) miroirSync(c *gin.Context) {
+	var req struct {
+		LibraryID string `json:"library_id"`
+		BlockName string `json:"block_name"` // "standalone" par défaut
+	}
+	if err := c.BindJSON(&req); err != nil {
+		req.LibraryID = s.getParnasseLibraryID()
+	}
+	if req.BlockName == "" {
+		req.BlockName = "standalone"
+	}
+
+	mirrorPath := filepath.Join("/sdcard/parnasse/miroir", req.BlockName)
+	entries, err := os.ReadDir(mirrorPath)
+	if err != nil {
+		c.JSON(404, gin.H{"error": fmt.Sprintf("dossier miroir introuvable: %s — %v", mirrorPath, err)})
+		return
+	}
+
+	libID := req.LibraryID
+	if libID == "" {
+		libID = s.getParnasseLibraryID()
+	}
+
+	etagereTitle := "Miroir Standalone"
+	etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
+	if etagereID == "" {
+		et, err := s.storage.CreateEtagere(libID, etagereTitle, "miroir-sync")
+		if err != nil {
+			c.JSON(500, gin.H{"error": fmt.Sprintf("création étagère: %v", err)})
+			return
+		}
+		etagereID = et.ID
+	}
+	blocTitle := fmt.Sprintf("Bloc %s", req.BlockName)
+	blocID := findBlocByTitle(s.storage, libID, etagereID, blocTitle)
+	if blocID == "" {
+		bl, err := s.storage.CreateBloc(libID, etagereID, blocTitle, "miroir-sync")
+		if err != nil {
+			c.JSON(500, gin.H{"error": fmt.Sprintf("création bloc: %v", err)})
+			return
+		}
+		blocID = bl.ID
+	}
+
+	imported := 0
+	skipped := 0
+	for _, entry := range entries {
+		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "page_") {
+			continue
+		}
+		pageDir := filepath.Join(mirrorPath, entry.Name())
+		mdmFile := filepath.Join(pageDir, "page.mdm")
+		data, err := os.ReadFile(mdmFile)
+		if err != nil || len(data) == 0 {
+			skipped++
+			continue
+		}
+		text := string(data)
+		// Extraire un titre lisible du MDM : les mots après @, sans métadonnées
+		pageNStr := strings.TrimPrefix(entry.Name(), "page_")
+		title := extractMdmTitle(text, entry.Name())
+		if pageNStr != "" {
+			title = fmt.Sprintf("%s [p.%s]", title, pageNStr)
+		}
+
+		existing, _ := s.storage.ListNotes(libID, etagereID, blocID)
+		dup := false
+		for _, n := range existing {
+			if n.Title == title {
+				dup = true
+				break
+			}
+		}
+		if dup {
+			skipped++
+			continue
+		}
+
+		_, err = s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
+		if err != nil {
+			log.Printf("[MiroirSync] échec création note %q: %v", title, err)
+			continue
+		}
+		imported++
+	}
+
+	c.JSON(200, gin.H{
+		"library_id":  libID,
+		"etagere_id":  etagereID,
+		"bloc_id":     blocID,
+		"block_name":  req.BlockName,
+		"imported":    imported,
+		"skipped":     skipped,
+		"total_pages": imported + skipped,
+	})
+}
+
+// findEtagereByTitle cherche une étagère par son titre dans une bibliothèque.
+func findEtagereByTitle(fs *storage.FileStorage, libID, title string) string {
+	ets, err := fs.ListEtageres(libID)
+	if err != nil {
+		return ""
+	}
+	for _, e := range ets {
+		if e.Title == title {
+			return e.ID
+		}
+	}
+	return ""
+}
+
+// findBlocByTitle cherche un bloc par son titre dans une étagère.
+func findBlocByTitle(fs *storage.FileStorage, libID, etagereID, title string) string {
+	blocs, err := fs.ListBlocs(libID, etagereID)
+	if err != nil {
+		return ""
+	}
+	for _, b := range blocs {
+		if b.Title == title {
+			return b.ID
+		}
+	}
+	return ""
+}
+
+// extractMdmTitle extrait un titre lisible d'un contenu MDM.
+// Format: "@mot1{5s/120p} @mot2{3s/80p}" → "mot1 mot2"
+func extractMdmTitle(mdmText string, fallback string) string {
+	// Trouver tous les @mot (sans les métadonnées {…})
+	re := regexp.MustCompile(`@([\w'\-]+)`)
+	matches := re.FindAllStringSubmatch(mdmText, -1)
+	if len(matches) == 0 {
+		if fallback != "" {
+			return fallback
+		}
+		return "Page sans titre"
+	}
+	words := make([]string, 0, len(matches))
+	for _, m := range matches {
+		if len(m) > 1 {
+			words = append(words, m[1])
+		}
+	}
+	title := strings.Join(words, " ")
+	if len(title) > 80 {
+		title = title[:80]
+	}
+	return title
 }

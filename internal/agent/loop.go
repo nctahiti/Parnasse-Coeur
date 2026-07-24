@@ -1412,17 +1412,22 @@ func (e *LoopEngine) buildToolSuggestions() string {
 	case "list_blocs":
 		sb.WriteString("  - list_notes bloc_id=[N] pour voir les notes d'un bloc\n")
 		sb.WriteString("  - search_rag query=\"...\" pour chercher dans les notes\n")
+		sb.WriteString("  - create_bloc title=\"...\" pour créer un nouveau bloc dans cette étagère\n")
+		sb.WriteString("  - create_note title=\"...\" bloc_id=\"...\" content=\"...\" pour écrire une note\n")
 		if len(e.discoveredBlocs) > 0 {
 			sb.WriteString(fmt.Sprintf("  - read_note title=\"...\" pour lire une note specifique\n"))
 		}
-		
+
 	case "list_notes":
 		sb.WriteString("  - read_note title=\"...\" pour lire une note par son titre\n")
 		sb.WriteString("  - search_rag query=\"...\" pour chercher dans les notes\n")
-		
+		sb.WriteString("  - create_note title=\"...\" bloc_id=\"...\" content=\"...\" pour écrire une nouvelle note\n")
+
 	case "search_rag":
 		sb.WriteString("  - read_note title=\"...\" pour lire une note trouvee (utilise son titre)\n")
 		sb.WriteString("  - search_rag query=\"...\" pour affiner la recherche\n")
+		sb.WriteString("  - create_note title=\"...\" bloc_id=\"...\" content=\"...\" pour planter une note\n")
+		sb.WriteString("  - create_bloc title=\"...\" pour créer un nouveau bloc (etagere)\n")
 		
 	case "search_scanner":
 		sb.WriteString("  - read_file path=\"...\" pour lire un fichier trouve\n")
