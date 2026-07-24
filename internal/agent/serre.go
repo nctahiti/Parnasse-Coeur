@@ -51,6 +51,10 @@ func (j *Jardinier) InitSerre() error {
 	}
 	j.serreLibraryID = libID
 
+	// Nettoyer les dossiers d'étagères orphelins (sans .metadata.json)
+	// pour éviter les doublons au redémarrage.
+	j.storage.CleanOrphanEtagereDirs(libID)
+
 	// 2. Étagère "Récoltes" — trouver ou créer
 	etID, err := j.findOrCreateEtagere(libID, serreEtagereTitle)
 	if err != nil {
