@@ -45,6 +45,13 @@ type WorkerManager struct {
 	stopCh   chan struct{}
 	httpBase string // URL de base pour l'embedder.go
 
+	// Lazy load + idle shutdown
+	penelopeBinary string        // chemin du binaire worker (PC ou Android)
+	penelopeModel  string        // modèle par défaut
+	idleTimeout    time.Duration // délai avant arrêt automatique
+	idleTimer      *time.Timer   // timer d'inactivité
+	idleMu         sync.Mutex    // protège idleTimer
+
 	// Callbacks — injectés par le Cœur
 	onReady  func(model string, baseURL string) // appelé quand un worker devient ready
 	onFailed func(model string, err error)      // appelé après épuisement des tentatives
@@ -323,6 +330,52 @@ func OnEmbedderReady(embedder interface {
 		embedder.SetConfig(baseURL, model, &openAI)
 		log.Printf("[WorkerManager] Embedder redirigé vers %s (%s)", baseURL, model)
 	}
+}
+
+// ── Lazy load + idle shutdown ──
+
+// SetBinary configure le binaire et le modèle par défaut pour le lazy load.
+func (wm *WorkerManager) SetBinary(binary, model string) {
+	wm.penelopeBinary = binary
+	wm.penelopeModel = model
+}
+
+// StartIdleShutdown lance le timer qui tuera Pénélope après `timeout`
+// d'inactivité. Chaque appel à EnsureReady() reset le timer.
+func (wm *WorkerManager) StartIdleShutdown(timeout time.Duration) {
+	wm.idleTimeout = timeout
+	wm.idleMu.Lock()
+	defer wm.idleMu.Unlock()
+	if wm.idleTimer != nil {
+		wm.idleTimer.Stop()
+	}
+	wm.idleTimer = time.AfterFunc(timeout, func() {
+		log.Printf("[WorkerManager] Pénélope inactive depuis %v — la toile se replie", timeout)
+		wm.Kill("penelope")
+	})
+	log.Printf("[WorkerManager] idle shutdown configuré: %v d'inactivité → arrêt automatique", timeout)
+}
+
+// EnsureReady réveille Pénélope si elle dort, ou reset le timer d'idle
+// si elle est déjà vivante. Appelée avant chaque requête d'embedding.
+func (wm *WorkerManager) EnsureReady() {
+	wm.mu.RLock()
+	w, ok := wm.workers["penelope"]
+	wm.mu.RUnlock()
+
+	if !ok || !w.IsRunning() {
+		if wm.penelopeBinary == "" {
+			return // pas de binaire configuré, on laisse tomber
+		}
+		wm.Spawn("penelope", wm.penelopeModel, wm.penelopeBinary, PénélopePort)
+	}
+
+	// Reset le timer d'idle — chaque embedding repousse l'échéance
+	wm.idleMu.Lock()
+	if wm.idleTimer != nil && wm.idleTimeout > 0 {
+		wm.idleTimer.Reset(wm.idleTimeout)
+	}
+	wm.idleMu.Unlock()
 }
 
 // StatusJSON sérialise l'état complet du manager en JSON.

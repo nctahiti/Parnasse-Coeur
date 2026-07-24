@@ -150,9 +150,19 @@ func NewServerWithRAGBuffer(dataPath, ollamaURL, ollamaModel string, ragBufferSi
 	// Downloader - télécharge les modèles ONNX depuis HuggingFace
 	downloader := embedworker.NewDownloader(dataPath)
 	workerMgr.SetCallbacks(
-		nil, // OnEmbedderReady neutralisé — plus de réécriture intempestive de l'URL
+		embedworker.OnEmbedderReady(embedder), // Bascule vers Pénélope dès qu'elle est prête
 		nil,
 	)
+
+	// Brancher le WorkerManager comme lazy loader pour Pénélope.
+	// Chaque Embed() réveille Pénélope si elle dort, et chaque appel
+	// repousse le timer d'idle shutdown de 5 minutes.
+	embedder.SetEnsureReady(workerMgr.EnsureReady)
+	workerMgr.SetBinary(
+		embedworker.DefaultBinaryPath(dataPath),
+		filepath.Join(dataPath, "models", "nomic-embed-text-v1.5.onnx"),
+	)
+	workerMgr.StartIdleShutdown(5 * time.Minute)
 
 	server := &Server{
 		router:          router,

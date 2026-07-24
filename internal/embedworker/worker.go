@@ -78,7 +78,18 @@ func (w *Worker) Start() error {
 
 	// Vérifier que le binaire existe
 	if _, err := os.Stat(w.Binary); os.IsNotExist(err) {
-		return fmt.Errorf("binaire introuvable: %s", w.Binary)
+		// Fallback Android : chercher dans nativeLibraryDir (APK jniLibs → libpenelope.so)
+		if androidDir := os.Getenv("NATIVE_LIB_DIR"); androidDir != "" {
+			androidBin := filepath.Join(androidDir, "libpenelope.so")
+			if _, err2 := os.Stat(androidBin); err2 == nil {
+				log.Printf("[Worker] fallback Android: %s → %s", w.Binary, androidBin)
+				w.Binary = androidBin
+			}
+		}
+		// Si toujours introuvable après fallback
+		if _, err := os.Stat(w.Binary); os.IsNotExist(err) {
+			return fmt.Errorf("binaire introuvable: %s", w.Binary)
+		}
 	}
 
 	w.Status = StatusStarting

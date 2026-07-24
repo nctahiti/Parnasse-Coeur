@@ -26,8 +26,9 @@ type embedderConfig struct {
 // Embedder supporte Ollama (/api/embeddings) et OpenAI-compatible (/v1/embeddings)
 // La configuration est stockée atomiquement pour permettre les changements à chaud
 type Embedder struct {
-	config atomic.Pointer[embedderConfig]
-	client *http.Client
+	config      atomic.Pointer[embedderConfig]
+	client      *http.Client
+	ensureReady func() // réveilleur de Pénélope (optionnel, appelé avant Embed)
 }
 
 // NewEmbedder détecte automatiquement le mode via EMBED_URL / EMBED_MODEL (ou fallback Ollama)
@@ -60,6 +61,12 @@ func NewEmbedder(ollamaURL, model string) *Embedder {
 	return e
 }
 
+// SetEnsureReady enregistre une fonction appelée avant chaque Embed().
+// Typiquement utilisée pour réveiller Pénélope (lazy load).
+func (e *Embedder) SetEnsureReady(fn func()) {
+	e.ensureReady = fn
+}
+
 // SetConfig met à jour la configuration de l'embedder à chaud (thread-safe).
 // Les champs vides ne sont pas modifiés, sauf si explicitement fournis.
 func (e *Embedder) SetConfig(url, model string, openAIMode *bool) {
@@ -83,8 +90,13 @@ func (e *Embedder) SetConfig(url, model string, openAIMode *bool) {
 	log.Printf("[Embedder] config updated: url=%s model=%s openai=%v", newCfg.baseURL, newCfg.model, newCfg.openAIMode)
 }
 
-// Embed calcule l'embedding d'un texte
+// Embed calcule l'embedding d'un texte.
+// Si un lazyLoader est configuré, il réveille le worker (Pénélope)
+// avant d'envoyer la requête — transparence totale pour l'appelant.
 func (e *Embedder) Embed(text string) (Embedding, error) {
+	if e.ensureReady != nil {
+		e.ensureReady()
+	}
 	cfg := e.config.Load()
 	if cfg.openAIMode {
 		return e.embedOpenAI(text, cfg)
