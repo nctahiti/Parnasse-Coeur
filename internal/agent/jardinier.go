@@ -146,6 +146,11 @@ func (j *Jardinier) Submit(job EnrichJob) {
 	}
 }
 
+// GetProvider expose le provider LLM du Jardinier (pour l'Enricher manuel).
+func (j *Jardinier) GetProvider() LLMProvider {
+	return j.provider
+}
+
 // SetEnabled active ou désactive le Jardinier.
 // Quand désactivé, les nouveaux jobs sont ignorés (files non vidées).
 func (j *Jardinier) SetEnabled(enabled bool) {

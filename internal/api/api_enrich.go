@@ -51,7 +51,8 @@ func (s *Server) postEnrich(c *gin.Context) {
 	// Température basse pour tagger : réponses déterministes, courtes
 	settings.Temperature = 0.2
 	settings.MaxTokens   = 200
-	enricher := agent.NewEnricher(s.storage, s.indexer, s.agent.GetProvider())
+	jardProvider := s.jardinier.GetProvider()
+	enricher := agent.NewEnricher(s.storage, s.indexer, jardProvider)
 	prog := enricher.Enrich(libID, settings, nil)
 	c.JSON(http.StatusOK, prog)
 }
@@ -91,7 +92,8 @@ func (s *Server) postEnrichStream(c *gin.Context) {
 	// Température basse pour tagger : réponses déterministes, courtes
 	settings.Temperature = 0.2
 	settings.MaxTokens   = 200
-	enricher := agent.NewEnricher(s.storage, s.indexer, s.agent.GetProvider())
+	jardProvider := s.jardinier.GetProvider()
+	enricher := agent.NewEnricher(s.storage, s.indexer, jardProvider)
 
 	enricher.Enrich(libID, settings, func(prog agent.EnrichProgress) {
 		data, _ := json.Marshal(prog)
