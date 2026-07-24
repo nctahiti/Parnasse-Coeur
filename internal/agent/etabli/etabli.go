@@ -187,6 +187,10 @@ func (e *Établi) ensureShelves() error {
 		existingMap[et.Title] = et.ID
 	}
 
+	// Nettoyer les dossiers orphelins (sans .metadata.json) qui polluent
+	// le répertoire et provoquent des doublons au redémarrage.
+	e.fs.CleanOrphanEtagereDirs(e.lib.ID)
+
 	// Créer les étagères manquantes dans l'ordre
 	for _, name := range []string{
 		ShelfObjectif, ShelfChronologie, ShelfMemoire,

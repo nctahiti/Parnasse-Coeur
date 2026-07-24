@@ -193,6 +193,27 @@ func (fs *FileStorage) ListEtageres(libraryID string) ([]models.Etagere, error) 
 	return etageres, nil
 }
 
+// CleanOrphanEtagereDirs supprime les dossiers d'étagères sans .metadata.json.
+// Ces dossiers orphelins sont créés par des opérations interrompues et
+// provoquent des doublons quand ensureShelves les ignore puis recrée.
+func (fs *FileStorage) CleanOrphanEtagereDirs(libraryID string) {
+	dir := filepath.Join(fs.libraryDir(libraryID), "etageres")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		metaPath := filepath.Join(dir, entry.Name(), ".metadata.json")
+		if _, err := os.Stat(metaPath); os.IsNotExist(err) {
+			fmt.Printf("[Storage] Nettoyage dossier étagère orphelin: %s/%s\n", libraryID[:8], entry.Name()[:8])
+			os.RemoveAll(filepath.Join(dir, entry.Name()))
+		}
+	}
+}
+
 func (fs *FileStorage) CreateEtagere(libraryID, title, categoryID string) (*models.Etagere, error) {
 	id := uuid.New().String()
 	etagere := models.Etagere{
