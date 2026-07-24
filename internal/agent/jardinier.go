@@ -33,7 +33,7 @@ import (
 const (
 	minTags         = 3    // en dessous de ce seuil, le Jardinier enrichit
 	jardinierCap    = 64   // taille du canal (notes en attente max)
-	maxSectionChars = 1500 // caractères max par section avant découpage
+	maxSectionChars = 3500 // caractères max par section (adapté à n_ctx 8192 de llama3.2)
 )
 
 // EnrichJob décrit une note à enrichir.
@@ -84,6 +84,10 @@ type Jardinier struct {
 	enabled      bool
 	enabledMu    sync.RWMutex
 
+	// Anti-doublon : évite de soumettre plusieurs fois la même note
+	inFlight   map[string]bool
+	inFlightMu sync.Mutex
+
 	// IDs réels (UUIDs) de la Serre — résolus au démarrage
 	serreLibraryID   string
 	serreEtagereID   string
@@ -101,6 +105,7 @@ func NewJardinier(
 		jobs:          make(chan EnrichJob, jardinierCap),
 		hierarchyJobs: make(chan hierarchyJob, jardinierCap),
 		scanJobs:      make(chan ScanJob, jardinierCap),
+		inFlight:      make(map[string]bool),
 		storage:       s,
 		indexer:       idx,
 		provider:      p,
@@ -115,15 +120,28 @@ func (j *Jardinier) Submit(job EnrichJob) {
 		return // déjà assez de tags, rien à faire
 	}
 	// Note vide — inutile d'appeler le LLM pour tagger du vide.
-	// Le Jardinier sera retriggeré au prochain updateNote quand du contenu existe.
 	if strings.TrimSpace(job.Content) == "" {
 		log.Printf("[Jardinier] note %s vide — enrichissement différé", job.NoteID[:8])
 		return
 	}
+
+	// Anti-doublon : ignorer si déjà en cours de traitement
+	j.inFlightMu.Lock()
+	if j.inFlight[job.NoteID] {
+		j.inFlightMu.Unlock()
+		return
+	}
+	j.inFlight[job.NoteID] = true
+	j.inFlightMu.Unlock()
+
 	select {
 	case j.jobs <- job:
 		log.Printf("[Jardinier] note %s (%q) en attente d'enrichissement", job.NoteID[:8], job.Title)
 	default:
+		// Queue pleine — libérer le slot inFlight
+		j.inFlightMu.Lock()
+		delete(j.inFlight, job.NoteID)
+		j.inFlightMu.Unlock()
 		log.Printf("[Jardinier] queue pleine — note %s ignorée", job.NoteID[:8])
 	}
 }
@@ -186,6 +204,10 @@ func (j *Jardinier) loop() {
 	for job := range j.jobs {
 		time.Sleep(500 * time.Millisecond)
 		j.enrich(job)
+		// Libérer le slot inFlight après traitement
+		j.inFlightMu.Lock()
+		delete(j.inFlight, job.NoteID)
+		j.inFlightMu.Unlock()
 	}
 }
 
