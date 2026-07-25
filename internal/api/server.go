@@ -559,6 +559,7 @@ func (s *Server) registerRoutes() {
 	s.router.GET("/api/search", s.search)
 	s.router.GET("/api/libraries/:library_id/all-notes", s.getAllNotesFlat)
 	s.router.GET("/api/libraries/:library_id/summary",        s.getLibrarySummary)
+	s.registerSummaryRoutes() // GET /api/summaries/... (consultation par niveau)
 	s.router.POST("/api/libraries/:library_id/purge-deleted",                           s.purgeDeleted)
 	s.router.PATCH("/api/libraries/:library_id/etageres/reorder",                       s.reorderEtageres)
 	s.router.PATCH("/api/libraries/:library_id/etageres/:etagere_id/blocs/reorder",     s.reorderBlocs)
