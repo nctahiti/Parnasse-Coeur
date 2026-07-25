@@ -1212,18 +1212,31 @@ func (j *Jardinier) learnFormat() {
 		modelName = "unknown"
 	}
 
-	// Demander un exemple structuré — les balises sont libres
-	discoveryPrompt := `Tu es un assistant d'analyse sémantique. Réponds à cet exemple 
-avec TROIS mots-clés thématiques (du plus spécifique au plus général), 
-puis UN résumé en une ou deux phrases.
+	// Prompt IDENTIQUE à buildTagPrompt mais avec un exemple concret.
+	// Pour que le modèle produise le MÊME format que lors de l'enrichissement.
+	discoveryPrompt := fmt.Sprintf(`Tu analyses des notes produites par reconnaissance d'écriture manuscrite (ML Kit).
+Le contenu peut prendre trois formes. Adapte-toi :
 
-Organise ta réponse avec des marqueurs explicites (comme TAGS: ou RÉSUMÉ: 
-ou ce que tu préfères). L'important est que ta structure soit claire.
+1. TEXTE LIBRE — phrases normales.
+   → Analyse sémantique classique.
 
-Exemple de contenu à analyser : "le geste de l'écriture manuscrite 
-comme une trace poétique entre la pensée et le papier"
+2. ANCRES MDM — @mot ou @'mot{5s/120p} où :
+   @ = ancre sémantique, le mot reconnu par ML Kit
+   Plusieurs ancres forment un CHAMP SÉMANTIQUE — une esquisse de pensée.
 
-Réponds maintenant avec TA propre structure.`
+3. SIGNAL FAIBLE — très court, fragments.
+   → Formule une hypothèse minimale sans inventer.
+
+RÈGLE ABSOLUE : ne JAMAIS inventer de contenu externe.
+
+Circonscris cette note en trois intentions, de la plus précise à la plus générale,
+suivies d'un résumé.
+
+Format EXACT: intention précise, tension sémantique, thème traversant || résumé en deux ou trois phrases
+
+Rien d'autre.
+
+le geste de l'écriture manuscrite comme une trace poétique entre la pensée et le papier`)
 
 	resp, err := j.provider.Generate(discoveryPrompt, settings)
 	if err != nil {
