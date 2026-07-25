@@ -48,6 +48,7 @@ type Enricher struct {
 	storage  *storage.FileStorage
 	indexer  *rag.Indexer
 	provider LLMProvider
+	formatParser *FormatParser // Ficelle — parseur adaptatif pour synthèses
 }
 
 // LLMProvider — interface minimale pour appeler le LLM (implémentée par agent.Provider)
@@ -57,6 +58,11 @@ type LLMProvider interface {
 
 func NewEnricher(s *storage.FileStorage, idx *rag.Indexer, p LLMProvider) *Enricher {
 	return &Enricher{storage: s, indexer: idx, provider: p}
+}
+
+// SetFormatParser injecte un parseur Ficelle pour les synthèses bloc/étagère.
+func (e *Enricher) SetFormatParser(fp *FormatParser) {
+	e.formatParser = fp
 }
 
 // Enrich lance l'enrichissement bottom-up pour une library.
@@ -117,18 +123,19 @@ func (e *Enricher) Enrich(libraryID string, settings models.AgentSettings,
 
 				// Ignorer les notes sans contenu textuel exploitable :
 				// - contenu vide
-				// - contenu trop court pour être sémantique (< 40 chars)
+				// - contenu trop court pour être sémantique (< 10 chars)
 				// - notes fantômes (source PDF/EPUB en attente de transcription)
 				trimmed := strings.TrimSpace(n.Content)
 				isPhantom := n.SourceFileType == "pdf" || n.SourceFileType == "epub" ||
 					n.SourceFileType == "ink"
-				if trimmed == "" || len(trimmed) < 40 || isPhantom {
+				if trimmed == "" || len(trimmed) < 10 || isPhantom {
 					prog.NotesDone++
 					emit()
 					continue
 				}
 
-				tags := e.tagNote(n.Title, n.Content, settings)
+				// Taguer ET condenser en un seul appel LLM — format structuré anti-hallucination
+				tags, condensed := e.tagAndCondense(n.Title, n.Content, settings)
 				time.Sleep(500 * time.Millisecond) // throttle GPU
 				if len(tags) > 0 {
 					// Sauvegarder les tags de la note
@@ -148,17 +155,14 @@ func (e *Enricher) Enrich(libraryID string, settings models.AgentSettings,
 						BlocTitle:    bl.Title,
 						EtagereTitle: et.Title,
 					})
+				}
 
-					// Condenser la note (condensed_desc pour petits LLM <4B)
-					e.condenseNote(libraryID, et.ID, bl.ID, n.ID, n.Title, n.Content, settings)
-
-					// Résumé court pour agrégation bloc
-					excerpt := n.Content
-					if len(excerpt) > 120 {
-						excerpt = excerpt[:120] + "…"
-					}
+				// Sauvegarder le condensed_desc — toujours, même sans tags
+				if len(condensed) >= 10 {
+					e.saveCondensedDesc(libraryID, et.ID, bl.ID, n.ID, condensed)
+					// Alimenter la synthèse de bloc avec le résumé condensé
 					noteSummaries = append(noteSummaries,
-						fmt.Sprintf("%s [%s]", n.Title, strings.Join(tags[:min3(len(tags), 3)], ", ")))
+						fmt.Sprintf("%s: %s", n.Title, condensed))
 				}
 				prog.NotesDone++
 				emit()
@@ -215,17 +219,39 @@ func (e *Enricher) Enrich(libraryID string, settings models.AgentSettings,
 
 // ── Appels LLM par strate ─────────────────────────────────────────────────
 
-// tagNote : génère des tags sémantiques pour une note.
-// Utilise le même format que le Jardinier : intention, tension, thème || résumé.
-// Ordre : spécifique → général (principe de gravité ascendante).
-func (e *Enricher) tagNote(title, content string, s models.AgentSettings) []string {
+// tagAndCondense : un seul appel LLM qui génère à la fois les tags ET le résumé condensé.
+// Le préambule MDM apprend au modèle à lire les ancres de reconnaissance d'écriture
+// sans modifier le contenu brut de la note.
+func (e *Enricher) tagAndCondense(title, content string, s models.AgentSettings) ([]string, string) {
 	excerpt := content
 	if len(excerpt) > 1500 {
 		excerpt = excerpt[:1500] + "…"
 	}
-	// Même prompt que le Jardinier (buildTagPrompt) — format éprouvé avec llama3.2.
-	// Pas d'exemple concret pour éviter que le LLM le recrache.
-	prompt := fmt.Sprintf(`Circonscris cette note en trois intentions, de la plus précise à la plus générale, suivies d'un résumé.
+
+	prompt := fmt.Sprintf(`Tu analyses des notes produites par reconnaissance d'écriture manuscrite (ML Kit).
+Le contenu peut prendre trois formes. Adapte-toi :
+
+1. TEXTE LIBRE — phrases normales.
+   → Analyse sémantique classique.
+
+2. ANCRES MDM — @mot ou @'mot{5s/120p} où :
+   @ = ancre sémantique, le mot reconnu par ML Kit
+   ' = l'apostrophe fait partie du mot (@'écrit = "écrit")
+   {5s/120p} optionnel = 5 strokes, 120 points (métadonnées du geste d'écriture)
+   Plusieurs ancres forment un CHAMP SÉMANTIQUE — une esquisse de pensée, pas une phrase grammaticale.
+   → Cherche l'intention derrière le groupe de mots. Les mots sont des balises de sens.
+
+3. SIGNAL FAIBLE — très court, fragments, références à des fichiers.
+   → Observe les répétitions, les motifs, la densité du geste (strokes/points).
+   Formule une hypothèse minimale sans inventer de faits.
+
+RÈGLE ABSOLUE : ne JAMAIS inventer de contenu externe. Ne pas citer de théorèmes,
+d'événements historiques, de noms propres inconnus du texte. Reste dans le champ
+sémantique SUGGÉRÉ par les ancres — si le texte dit "miroir", "fermer", "mot",
+reste dans cet univers. Une esquisse ne devient pas un traité.
+
+Circonscris cette note en trois intentions, de la plus précise à la plus générale,
+suivies d'un résumé.
 
 Format EXACT: intention précise, tension sémantique, thème traversant || résumé en deux ou trois phrases
 
@@ -235,45 +261,15 @@ Rien d'autre.
 
 	resp, err := e.provider.Generate(prompt, s)
 	if err != nil {
-		log.Printf("[Enricher] tagNote LLM error: %v", err)
-		return nil
+		log.Printf("[Enricher] tagAndCondense LLM error: %v", err)
+		return nil, ""
 	}
-	tags, _ := ParseJardinierResponse(resp)
-	return tags
+	tags, summary := ParseJardinierResponse(resp)
+	return tags, summary
 }
 
-// condenseNote genere un condensed_desc (100-300 chars) pour les petits LLM.
-// Stocke le resultat dans la metadata de la note via storage.SaveNote().
-func (e *Enricher) condenseNote(libraryID, etagereID, blocID, noteID, title, content string, s models.AgentSettings) {
-	excerpt := content
-	if len(excerpt) > 1000 {
-		excerpt = excerpt[:1000] + "…"
-	}
-
-	prompt := fmt.Sprintf(`Condense le texte suivant en 1-2 phrases (maximum 300 caracteres).
-Garde le concept central, ignore les details techniques.
-
-Titre: %s
-Texte:
-%s
-
-Condense (max 300 chars) :`, title, excerpt)
-
-	raw, err := e.provider.Generate(prompt, s)
-	if err != nil {
-		log.Printf("[Enricher] condense LLM error pour note %s: %v", noteID[:8], err)
-		return
-	}
-	condensed := strings.TrimSpace(raw)
-	if len(condensed) > 500 {
-		condensed = condensed[:500]
-	}
-	if len(condensed) < 10 {
-		log.Printf("[Enricher] condense trop court pour note %s: %q", noteID[:8], condensed)
-		return
-	}
-
-	// Charger la note, ajouter condensed_desc aux metadata, sauvegarder
+// saveCondensedDesc sauvegarde le résumé condensé dans les métadonnées de la note.
+func (e *Enricher) saveCondensedDesc(libraryID, etagereID, blocID, noteID, condensed string) {
 	note, err := e.storage.LoadNote(libraryID, etagereID, blocID, noteID)
 	if err != nil {
 		log.Printf("[Enricher] load note %s pour condense: %v", noteID[:8], err)
@@ -287,11 +283,11 @@ Condense (max 300 chars) :`, title, excerpt)
 		log.Printf("[Enricher] save condensed_desc pour note %s: %v", noteID[:8], err)
 		return
 	}
-
-	log.Printf("[Enricher] note %s (%q) condensee : %d chars", noteID[:8], title, len(condensed))
+	log.Printf("[Enricher] note %s condensee : %d chars", noteID[:8], len(condensed))
 }
 
-// synthesizeBloc : agrège les tags des notes en tags de bloc + résumé court.
+// synthesizeBloc : agrège les résumés des notes en tags de bloc + résumé.
+// Prompt Markdown naturel + Ficelle (parseur adaptatif) + fallback TAGS:/RÉSUMÉ:.
 func (e *Enricher) synthesizeBloc(blocTitle string, noteSummaries, noteTags []string,
 	s models.AgentSettings) ([]string, string) {
 
@@ -299,19 +295,28 @@ func (e *Enricher) synthesizeBloc(blocTitle string, noteSummaries, noteTags []st
 		return nil, ""
 	}
 	notes := strings.Join(noteSummaries, "\n")
-	prompt := fmt.Sprintf(`Tâche : synthétiser les thèmes d'un ensemble de notes.
+	prompt := fmt.Sprintf(`Analyse ces résumés de notes dans un bloc.
 
 Bloc : "%s"
-Notes :
+
 %s
 
-Réponds avec exactement deux lignes :
-TAGS: (4 à 6 mots-clés thématiques, du spécifique au général, séparés par des virgules)
-RÉSUMÉ: (une phrase décrivant le contenu)`, blocTitle, notes)
+Réponds naturellement, avec ta propre structure. L'important est d'identifier
+les thèmes principaux et de résumer le contenu du bloc.`, blocTitle, notes)
 
 	resp, err := e.provider.Generate(prompt, s)
 	if err != nil {
-		return noteTags[:min3(len(noteTags), 5)], ""
+		// Résilience : fallback avec les tags de notes
+		if len(noteTags) > 0 {
+			return noteTags[:min3(len(noteTags), 5)], strings.Join(noteSummaries[:min3(len(noteSummaries), 3)], " | ")
+		}
+		return nil, ""
+	}
+
+	// Ficelle d'abord, puis fallback TAGS:/RÉSUMÉ:
+	tags, summary := e.parseWithFicelle(resp)
+	if len(tags) > 0 || summary != "" {
+		return tags, summary
 	}
 	return parseTagsAndSummary(resp)
 }
@@ -324,21 +329,39 @@ func (e *Enricher) synthesizeEtagere(etTitle string, blocSummaries, blocTags []s
 		return nil, ""
 	}
 	blocs := strings.Join(blocSummaries, "\n")
-	prompt := fmt.Sprintf(`Tâche : identifier la thématique générale d'une section de bibliothèque.
+	prompt := fmt.Sprintf(`Analyse ces blocs dans une section.
 
 Section : "%s"
-Blocs :
+
 %s
 
-Réponds avec exactement deux lignes :
-TAGS: (3 à 5 catégories larges et inclusives, séparées par des virgules)
-RÉSUMÉ: (une phrase sur la thématique générale)`, etTitle, blocs)
+Réponds naturellement, avec ta propre structure. L'important est d'identifier
+la thématique générale et de résumer.`, etTitle, blocs)
 
 	resp, err := e.provider.Generate(prompt, s)
 	if err != nil {
-		return blocTags[:min3(len(blocTags), 4)], ""
+		if len(blocTags) > 0 {
+			return blocTags[:min3(len(blocTags), 4)], strings.Join(blocSummaries[:min3(len(blocSummaries), 2)], " | ")
+		}
+		return nil, ""
+	}
+
+	tags, summary := e.parseWithFicelle(resp)
+	if len(tags) > 0 || summary != "" {
+		return tags, summary
 	}
 	return parseTagsAndSummary(resp)
+}
+
+// parseWithFicelle utilise le parseur adaptatif si disponible, sinon ParseJardinierResponse.
+func (e *Enricher) parseWithFicelle(raw string) ([]string, string) {
+	if e.formatParser != nil {
+		tags, summary := e.formatParser.Parse(raw)
+		if len(tags) > 0 || summary != "" {
+			return tags, summary
+		}
+	}
+	return ParseJardinierResponse(raw)
 }
 
 // ── Parsers ───────────────────────────────────────────────────────────────

@@ -20,6 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -187,6 +188,8 @@ func (p *NetworkProvider) generateOllama(endpoint, prompt string, s models.Agent
 		Stream:  false,
 		Options: opts,
 	})
+
+	log.Printf("[Provider] Ollama → %s (model=%s, %d chars prompt)", endpoint, s.Model, len(prompt))
 
 	resp, err := p.client.Post(endpoint+"/api/generate", "application/json", bytes.NewBuffer(body))
 	if err != nil {

@@ -54,6 +54,7 @@ func (s *Server) postEnrich(c *gin.Context) {
 	jardSettings.MaxTokens = 200
 	jardProvider := s.jardinier.GetProvider()
 	enricher := agent.NewEnricher(s.storage, s.indexer, jardProvider)
+	enricher.SetFormatParser(s.jardinier.FormatParser())
 	prog := enricher.Enrich(libID, jardSettings, nil)
 	c.JSON(http.StatusOK, prog)
 }

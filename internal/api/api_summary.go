@@ -16,15 +16,29 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/nicol/parnasse-backend/internal/models"
 )
+
+// condensedDesc extrait le condensed_desc des métadonnées d'une note.
+func condensedDesc(n models.Note) string {
+	if n.Metadata == nil {
+		return ""
+	}
+	if cd, ok := n.Metadata["condensed_desc"].(string); ok {
+		return cd
+	}
+	return ""
+}
 
 // ── Structures ────────────────────────────────────────────────────────────────
 
 type SummaryNote struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	UpdatedDate time.Time `json:"updated_date"`
-	HasContent  bool      `json:"has_content"`
+	ID            string    `json:"id"`
+	Title         string    `json:"title"`
+	UpdatedDate   time.Time `json:"updated_date"`
+	HasContent    bool      `json:"has_content"`
+	Tags          []string  `json:"tags,omitempty"`
+	CondensedDesc string    `json:"condensed_desc,omitempty"`
 }
 
 type SummaryBloc struct {
@@ -32,6 +46,8 @@ type SummaryBloc struct {
 	Title       string        `json:"title"`
 	UpdatedDate time.Time     `json:"updated_date"`
 	System      bool          `json:"system,omitempty"`
+	Tags        []string      `json:"tags,omitempty"`
+	Summary     string        `json:"summary,omitempty"`
 	Notes       []SummaryNote `json:"notes"`
 }
 
@@ -40,6 +56,8 @@ type SummaryEtagere struct {
 	Title       string        `json:"title"`
 	UpdatedDate time.Time     `json:"updated_date"`
 	System      bool          `json:"system,omitempty"`
+	Tags        []string      `json:"tags,omitempty"`
+	Summary     string        `json:"summary,omitempty"`
 	Blocs       []SummaryBloc `json:"blocs"`
 }
 
@@ -47,6 +65,8 @@ type LibrarySummary struct {
 	LibraryID   string           `json:"library_id"`
 	LibraryName string           `json:"library_name"`
 	TotalNotes  int              `json:"total_notes"`
+	Tags        []string         `json:"tags,omitempty"`
+	Summary     string           `json:"summary,omitempty"`
 	Etageres    []SummaryEtagere `json:"etageres"`
 }
 
@@ -85,10 +105,12 @@ func (s *Server) getLibrarySummary(c *gin.Context) {
 
 			for _, n := range notes {
 				summaryNotes = append(summaryNotes, SummaryNote{
-					ID:          n.ID,
-					Title:       n.Title,
-					UpdatedDate: n.UpdatedDate,
-					HasContent:  len(n.Content) > 0,
+					ID:            n.ID,
+					Title:         n.Title,
+					UpdatedDate:   n.UpdatedDate,
+					HasContent:    len(n.Content) > 0,
+					Tags:          n.Tags,
+					CondensedDesc: condensedDesc(n),
 				})
 				totalNotes++
 			}
@@ -98,6 +120,8 @@ func (s *Server) getLibrarySummary(c *gin.Context) {
 				Title:       bl.Title,
 				UpdatedDate: bl.UpdatedDate,
 				System:      isSystemBloc,
+				Tags:        bl.Tags,
+				Summary:     bl.Summary,
 				Notes:       summaryNotes,
 			})
 		}
@@ -107,6 +131,8 @@ func (s *Server) getLibrarySummary(c *gin.Context) {
 			Title:       et.Title,
 			UpdatedDate: et.UpdatedDate,
 			System:      isSystemEtag,
+			Tags:        et.Tags,
+			Summary:     et.Summary,
 			Blocs:       summaryBlocs,
 		})
 	}
@@ -115,6 +141,8 @@ func (s *Server) getLibrarySummary(c *gin.Context) {
 		LibraryID:   libraryID,
 		LibraryName: lib.Name,
 		TotalNotes:  totalNotes,
+		Tags:        lib.Tags,
+		Summary:     lib.Summary,
 		Etageres:    summaryEtageres,
 	})
 }

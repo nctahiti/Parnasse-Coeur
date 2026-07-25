@@ -88,6 +88,11 @@ type Jardinier struct {
 	inFlight   map[string]bool
 	inFlightMu sync.Mutex
 
+	// Parseur auto-adaptatif : le modèle apprend son format au Jardinier
+	formatProfile *FormatProfile
+	formatParser  *FormatParser
+	formatOnce    sync.Once
+
 	// IDs réels (UUIDs) de la Serre — résolus au démarrage
 	serreLibraryID   string
 	serreEtagereID   string
@@ -167,6 +172,11 @@ func (j *Jardinier) SetEnabled(enabled bool) {
 	} else {
 		log.Println("[Jardinier] désactivé — les nouveaux jobs sont ignorés")
 	}
+}
+
+// FormatParser retourne le parseur Ficelle appris (peut être nil avant le 1er appel).
+func (j *Jardinier) FormatParser() *FormatParser {
+	return j.formatParser
 }
 
 // IsEnabled retourne l'état d'activation.
@@ -329,7 +339,7 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 				log.Printf("[Jardinier] LLM error chunk %d bloc %s: %v", i, shorter(blID), err)
 				continue
 			}
-			tags, summary := ParseJardinierResponse(raw)
+			tags, summary := j.parseResponse(raw)
 			for _, t := range tags {
 				k := strings.ToLower(t)
 				if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
@@ -347,7 +357,7 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 			log.Printf("[Jardinier] LLM error pour bloc %s: %v", shorter(blID), err)
 			return
 		}
-		tags, summary := ParseJardinierResponse(raw)
+		tags, summary := j.parseResponse(raw)
 		for _, t := range tags {
 			k := strings.ToLower(t)
 			if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
@@ -371,7 +381,7 @@ func (j *Jardinier) enrichBloc(job hierarchyJob) {
 				log.Printf("[Jardinier] LLM error groupe %d bloc %s: %v", gi, shorter(blID), err)
 				continue
 			}
-			tags, summary := ParseJardinierResponse(raw)
+			tags, summary := j.parseResponse(raw)
 			for _, t := range tags {
 				k := strings.ToLower(t)
 				if !seenTag[k] { seenTag[k] = true; allTags = append(allTags, t) }
@@ -793,7 +803,7 @@ func (j *Jardinier) enrich(job EnrichJob) {
 		}
 
 		// ── 3. Parser tags + résumé ─────────────────────────────────────────
-		tags, summary := ParseJardinierResponse(raw)
+		tags, summary := j.parseResponse(raw)
 		if len(tags) == 0 {
 			log.Printf("[Jardinier] aucun tag parsé section %d note %s — réponse: %q",
 				idx, job.NoteID[:8], raw[:min(80, len(raw))])
@@ -913,7 +923,29 @@ func (j *Jardinier) buildTagPrompt(sectionLabel, content string, existingTags []
 		et = fmt.Sprintf("\nDéjà nommé (ne pas répéter) : %s", strings.Join(existingTags, ", "))
 	}
 
-	return fmt.Sprintf(`Circonscris cette note en trois intentions, de la plus précise à la plus générale, suivies d'un résumé.
+	return fmt.Sprintf(`Tu analyses des notes produites par reconnaissance d'écriture manuscrite (ML Kit).
+Le contenu peut prendre trois formes. Adapte-toi :
+
+1. TEXTE LIBRE — phrases normales.
+   → Analyse sémantique classique.
+
+2. ANCRES MDM — @mot ou @'mot{5s/120p} où :
+   @ = ancre sémantique, le mot reconnu par ML Kit
+   ' = l'apostrophe fait partie du mot (@'écrit = "écrit")
+   {5s/120p} optionnel = 5 strokes, 120 points (métadonnées du geste d'écriture)
+   Plusieurs ancres forment un CHAMP SÉMANTIQUE — une esquisse de pensée, pas une phrase.
+   → Cherche l'intention derrière le groupe de mots. Les mots sont des balises de sens.
+
+3. SIGNAL FAIBLE — très court, fragments, références à des fichiers.
+   → Observe les répétitions, les motifs, la densité du geste (strokes/points).
+   Formule une hypothèse minimale sans inventer de faits.
+
+RÈGLE ABSOLUE : ne JAMAIS inventer de contenu externe. Ne pas citer de théorèmes,
+d'événements historiques, de noms propres inconnus du texte. Reste dans le champ
+sémantique SUGGÉRÉ par les ancres. Une esquisse ne devient pas un traité.
+
+Circonscris cette note en trois intentions, de la plus précise à la plus générale,
+suivies d'un résumé.
 
 Format EXACT: intention précise, tension sémantique, thème traversant || résumé en deux ou trois phrases
 
@@ -1001,7 +1033,7 @@ func (j *Jardinier) enrichScan(job ScanJob) {
 			continue
 		}
 
-		tags, summary := ParseJardinierResponse(raw)
+		tags, summary := j.parseResponse(raw)
 		if len(tags) == 0 && summary == "" {
 			log.Printf("[Jardinier] scan aucune réponse valide pour %s — skip", job.Title)
 			continue
@@ -1076,48 +1108,26 @@ Contenu :
 }
 
 func ParseJardinierResponse(raw string) (tags []string, summary string) {
-	// Stratégie : accepter le format natif de llama3.2/mistral
-	// Pattern: **Phrase nominale N :** texte ou *phrase nominale* : texte
-	// Ainsi que le format || et l'ancien @tag/@resume
+	// Parseur universel — accepte les formats natifs de Mistral et llama3.2,
+	// le format ||, et le format @tag/@resume.
 
 	cleaned := raw
 
-	// 1. Essayer le format || (nouveau prompt)
-	singleLine := strings.ReplaceAll(strings.ReplaceAll(cleaned, "\n", " "), "  ", " ")
-	if idx := strings.Index(singleLine, "||"); idx >= 0 {
-		left := strings.TrimSpace(singleLine[:idx])
-		summary = strings.TrimSpace(singleLine[idx+2:])
-		for _, t := range strings.Split(left, ",") {
-			t = strings.TrimSpace(t)
-			t = strings.Trim(t, `*"'.,;:!?- `)
-			if len(t) > 3 {
-				tags = append(tags, t)
-			}
-		}
-		if len(tags) > 0 && summary != "" {
-			return
-		}
-	}
-
-	// 2. Essayer le format natif llama3.2 : **Phrase nominale N :** texte
-	// Les tags sont souvent sur des lignes séparées après ":"
+	// 1. Format ligne par ligne (Mistral, llama3.2 natif)
+	//    Intention précise : X / Tension sémantique : Y / Résumé : Z
 	inTagSection := false
 	for _, line := range strings.Split(raw, "\n") {
 		line = strings.TrimSpace(line)
-		// Sauter uniquement les titres markdown purs, pas les intros qui contiennent "phrase nominale"
-		if strings.HasPrefix(line, "**") && !strings.Contains(strings.ToLower(line), "phrase") && !strings.Contains(strings.ToLower(line), "résumé") {
-			continue
-		}
-		// Sauter les lignes vides
 		if line == "" {
 			continue
 		}
+		lower := strings.ToLower(line)
 
 		// Capturer @tag ou @resume (fallback)
 		if strings.HasPrefix(line, "@tag ") {
 			tag := strings.TrimSpace(line[5:])
 			tag = strings.Trim(tag, `"'.,;:!?*`)
-			if len(tag) > 3 {
+			if len(tag) > 2 {
 				tags = append(tags, tag)
 			}
 			continue
@@ -1128,22 +1138,26 @@ func ParseJardinierResponse(raw string) (tags []string, summary string) {
 			continue
 		}
 
-		// Détecter début section tags
-		lower := strings.ToLower(line)
-		if strings.Contains(lower, "phrase nominale") || strings.Contains(lower, "intention") || strings.Contains(lower, "tag") {
+		// Détecter section tags (intention, tension, thème)
+		if strings.Contains(lower, "intention") || strings.Contains(lower, "tension") || strings.Contains(lower, "thème") || strings.Contains(lower, "theme") {
 			inTagSection = true
-			// Si le tag est sur la même ligne après ":"
+			// Extraire le tag après ":" — mais pas la phrase entière
 			if idx := strings.Index(line, ":"); idx >= 0 {
 				after := strings.TrimSpace(line[idx+1:])
 				after = strings.Trim(after, `*"'.,;:!? `)
-				if len(after) > 3 {
+				// Prendre les 6 premiers mots comme tag, pas la phrase entière
+				words := strings.Fields(after)
+				if len(words) > 6 {
+					after = strings.Join(words[:6], " ")
+				}
+				if len(after) > 2 {
 					tags = append(tags, after)
 				}
 			}
 			continue
 		}
 
-		// Détecter début section résumé
+		// Détecter section résumé
 		if strings.Contains(lower, "résumé") || strings.Contains(lower, "resume") {
 			inTagSection = false
 			if idx := strings.Index(line, ":"); idx >= 0 {
@@ -1153,19 +1167,97 @@ func ParseJardinierResponse(raw string) (tags []string, summary string) {
 			continue
 		}
 
-		// En mode capture tags : prendre les lignes qui commencent par * ou - ou chiffre
+		// En mode capture tags : lignes après les sections d'intention
 		if inTagSection {
-			// Nettoyer les préfixes *, -, 1., etc.
 			tag := strings.TrimLeft(line, "*-•1234567890. )	")
 			tag = strings.TrimSpace(tag)
 			tag = strings.Trim(tag, `*"'.,;:!? `)
-			if len(tag) > 3 {
+			if len(tag) > 2 {
 				tags = append(tags, tag)
 			}
 		}
 	}
 
+	// Si on a déjà un résumé, on a fini
+	if summary != "" {
+		return
+	}
+
+	// 2. Fallback : format || (prompt format EXACT)
+	singleLine := strings.ReplaceAll(strings.ReplaceAll(cleaned, "\n", " "), "  ", " ")
+	if idx := strings.Index(singleLine, "||"); idx >= 0 {
+		left := strings.TrimSpace(singleLine[:idx])
+		summary = strings.TrimSpace(singleLine[idx+2:])
+		for _, t := range strings.Split(left, ",") {
+			t = strings.TrimSpace(t)
+			t = strings.Trim(t, `*"'.,;:!?- `)
+			if len(t) > 2 {
+				tags = append(tags, t)
+			}
+		}
+	}
+
 	return
+}
+
+// ── Parseur auto-adaptatif ─────────────────────────────────────────────────
+
+// learnFormat demande au modèle un exemple de réponse, en extrait le format,
+// et configure le parseur pour tous les appels futurs. Appelé une seule fois
+// (sync.Once), au premier enrichissement.
+func (j *Jardinier) learnFormat() {
+	settings := j.settings()
+	modelName := settings.Model
+	if modelName == "" {
+		modelName = "unknown"
+	}
+
+	// Demander un exemple structuré — les balises sont libres
+	discoveryPrompt := `Tu es un assistant d'analyse sémantique. Réponds à cet exemple 
+avec TROIS mots-clés thématiques (du plus spécifique au plus général), 
+puis UN résumé en une ou deux phrases.
+
+Organise ta réponse avec des marqueurs explicites (comme TAGS: ou RÉSUMÉ: 
+ou ce que tu préfères). L'important est que ta structure soit claire.
+
+Exemple de contenu à analyser : "le geste de l'écriture manuscrite 
+comme une trace poétique entre la pensée et le papier"
+
+Réponds maintenant avec TA propre structure.`
+
+	resp, err := j.provider.Generate(discoveryPrompt, settings)
+	if err != nil {
+		log.Printf("[Jardinier] learnFormat: échec appel LLM: %v", err)
+		return
+	}
+
+	extractor := &FormatExtractor{}
+	profile, err := extractor.Extract(modelName, resp)
+	if err != nil {
+		log.Printf("[Jardinier] learnFormat: échec extraction: %v — fallback ParseJardinierResponse", err)
+		return
+	}
+
+	j.formatProfile = profile
+	j.formatParser = &FormatParser{Profile: profile}
+	log.Printf("[Jardinier] format appris de %s: tags=%v résumé=%v multiligne=%v",
+		modelName, profile.TagMarkers, profile.SummaryMarkers, profile.TagMultiline)
+}
+
+// parseResponse parse une réponse LLM avec le parseur adaptatif si disponible,
+// sinon utilise le parseur universel ParseJardinierResponse.
+func (j *Jardinier) parseResponse(raw string) (tags []string, summary string) {
+	j.formatOnce.Do(j.learnFormat)
+
+	if j.formatParser != nil {
+		tags, summary = j.formatParser.Parse(raw)
+		if len(tags) > 0 || summary != "" {
+			return
+		}
+	}
+
+	// Fallback : parseur universel
+	return ParseJardinierResponse(raw)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
