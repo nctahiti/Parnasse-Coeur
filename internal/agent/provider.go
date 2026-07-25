@@ -189,26 +189,39 @@ func (p *NetworkProvider) generateOllama(endpoint, prompt string, s models.Agent
 		Options: opts,
 	})
 
+	startTime := time.Now()
 	log.Printf("[Provider] Ollama → %s (model=%s, %d chars prompt)", endpoint, s.Model, len(prompt))
 
 	resp, err := p.client.Post(endpoint+"/api/generate", "application/json", bytes.NewBuffer(body))
+	elapsed := time.Since(startTime)
 	if err != nil {
+		log.Printf("[Provider] Ollama ✗ échec après %v: %v", elapsed, err)
 		return "", fmt.Errorf("ollama inaccessible (%s): %w", endpoint, err)
 	}
 	defer resp.Body.Close()
 
 	raw, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != 200 {
+		log.Printf("[Provider] Ollama ✗ %d après %v: %s", resp.StatusCode, elapsed, string(raw[:min(200, len(raw))]))
 		return "", fmt.Errorf("ollama %d: %s", resp.StatusCode, string(raw[:min(200, len(raw))]))
 	}
 
 	var r ollamaGenerateResp
 	if err := json.Unmarshal(raw, &r); err != nil {
+		log.Printf("[Provider] Ollama ✗ JSON invalide après %v: %s", elapsed, string(raw[:min(200, len(raw))]))
 		return "", fmt.Errorf("ollama réponse invalide: %w", err)
 	}
 	if r.Response == "" {
+		log.Printf("[Provider] Ollama ✗ réponse vide après %v (modèle=%s)", elapsed, s.Model)
 		return "", fmt.Errorf("ollama réponse vide — modèle '%s' chargé?", s.Model)
 	}
+
+	// Aperçu de la réponse pour diagnostic
+	respPreview := r.Response
+	if len(respPreview) > 150 {
+		respPreview = respPreview[:150] + "…"
+	}
+	log.Printf("[Provider] Ollama ✓ %v — %d chars réponse: %q", elapsed, len(r.Response), respPreview)
 	return r.Response, nil
 }
 
