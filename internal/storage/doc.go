@@ -32,10 +32,15 @@
 // Les tags et les résumés enrichis par le Jardinier sont stockés dans
 // les meta.json de chaque niveau et dans le fichier notes.json.
 //
-// ## BoltDB (stockage interne)
+// ## Stockage RAG séparé
 //
-// Utilisé pour le RAG (index vectoriel + BM25 persistent) et potentiellement
-// pour d'autres données internes non exposées directement.
+// Les embeddings ne sont pas stockés dans BoltDB. Le RAG conserve :
+//   - les vecteurs float16 dans un fichier binaire mappé en mémoire ;
+//   - les métadonnées de chunks dans un fichier JSON séparé ;
+//   - l'index BM25 dans la couche rag.
+//
+// Cette séparation garde les données métier lisibles et portables tout en
+// permettant un chemin de recherche vectorielle compact et performant.
 //
 // # Résumés hiérarchiques
 //
