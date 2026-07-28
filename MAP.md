@@ -1,116 +1,135 @@
-# MAP.md — Carte d'orientation du Cœur
+# MAP.md — Carte d’orientation du Cœur
 
-> Ce fichier est la table des connexions.
-> Chaque package est un quartier. Les liens sont les rues.
-> Lis ceci en premier, puis plonge dans les `doc.go` de chaque package.
+> Tout est adressable. Les résumés montent, les précisions descendent.
+
+Mise à jour : 28 juillet 2026.
 
 ## Principe
 
-Le Cœur est un système de **connaissance personnelle** qui pense par gravité
-plutôt que par règles. Son architecture reflète cette philosophie :
+Le Cœur est le backend du Parnasse Numérique. Il reçoit du texte brut et produit ou utilise des vecteurs d’embedding. Il ne doit pas dépendre de la forme visuelle des sources : le PDF, l’image, l’audio ou la page manuscrite sont reliés à une note qui en porte le sens.
 
-- **Tout est adressable** : atome → bloc → étagère → bibliothèque
-- **Les résumés montent, les précisions descendent**
-- **Le contexte est un champ gravitationnel**, pas une restriction (0.0 = poésie, 1.0 = précision)
+```text
+Bibliothèque → Étagère → Bloc → Note → chunks → mots
+```
+
+La note reste l’atome adressable. Les chunks et les mots lui sont subordonnés pour l’indexation, BM25, les embeddings et l’enrichissement génératif.
 
 ## Carte des packages
 
-```
-cmd/                         ← point d'entrée
-  main.go                    ← orchestre démarrage, FreeOSMemory, pont scanner→Jardinier
-  |
-  ├── internal/api/          ← serveur HTTP, routes Gin
-  │   ├── server.go          ← routes CRUD bibliothèque + création Jardinier
-  │   ├── api_rag.go         ← endpoints RAG search + scanner search
-  │   ├── api_scanner.go     ← scanner API (port 9999), gestion config
-  │   ├── api_agent.go       ← Geppetto chat, memory, outils
-  │   └── ...                ← api_training, api_enrich, etc.
-  │
-  ├── internal/rag/          ← PIÈCE CENTRALE — RAG indexation + recherche
-  │   ├── indexer.go         ← queue d'indexation, batch, embeddings
-  │   ├── index.go           ← stockage vecteurs + BM25, recherche hybride
-  │   ├── vectorstore.go     ← mmap vecteurs half-precision (2 bytes/dim)
-  │   ├── half.go            ← float32↔float16 IEEE 754
-  │   ├── embedder.go        ← interface Ollama/OpenAI pour embeddings
-  │   ├── bm25.go            ← index textuel BM25
-  │   ├── context.go         ← construction contexte RAG
-  │   ├── optics.go          ← polariseurs (stop words comme lentilles)
-  │   ├── scanner.go         ← FileScanner : indexation disque (code, docs)
-  │   └── doc.go             ← architecture RAG : 6 couches
-  │
-  ├── internal/agent/        ← Agents d'enrichissement
-  │   ├── jardinier.go       ← Jardinier : enrichissement continu (2 canaux : notes + scan)
-  │   ├── enricher.go        ← Enricher : batch enrichment (toute bibliothèque)
-  │   ├── directives.go      ← prompts Geppetto (SystemPromptJardinier, etc.)
-  │   ├── provider.go        ← interface LLM provider
-  │   ├── context_prompts.go ← construction prompts contextuels
-  │   └── doc.go             ← architecture agents
-  │
-  ├── internal/storage/      ← Persistance BoltDB + fichiers
-  │   └── doc.go             ← organisation du stockage
-  │
-  ├── internal/models/       ← Modèles de données (note, bloc, étagère, etc.)
-  │   └── doc.go             ← modèle atome
-  │
-  ├── internal/contextbuilder/ ← Construction contexte Geppetto
-  │   └── doc.go             ← 7 couches de contexte
-  │
-  ├── internal/tools/        ← Outils exécutables par les agents
-  │   ├── tag_note.go        ← tag_note, tag_library, etc.
-  │   └── parnasse_executor.go ← dispatcher d'outils
-  │
-  ├── internal/config/       ← Chargement configuration
-  │
-  ├── internal/hermes/      ← API gateway compatible OpenAI pour LLM externes
-  │                         (non fonctionnel, graine plantée — voir doc.go)
-  │
-  ├── internal/iris/         ← HORS SERVICE — tokenizer géométrique V1/V2
-  │                         (première reconnaissance de caractères — voir doc.go)
-  │
-  └── internal/vstar/        ← Parseur VStar (format abandonné)
-      └── doc.go             ← pourquoi VStar a été abandonné
+```text
+cmd/
+└── main.go
+    ├── API principale :8008
+    ├── Scanner :9999
+    ├── MiroirWatcher
+    └── gestion mémoire
+
+internal/
+├── api/             routes HTTP et assemblage des services
+├── rag/             embeddings, BM25, RRF, gravité, cohésion et MMR
+├── agent/           Jardinier, Geppetto, Enricher et Ficelle intégrée
+├── storage/         bibliothèques et notes en fichiers plats
+├── models/          structures Bibliothèque, Étagère, Bloc et Note
+├── contextbuilder/  contexte de Geppetto
+├── embedworker/     Pénélope embarquée et chargement à la demande
+├── tools/           actions autorisées aux agents dans le Parnasse
+├── config/          configuration
+├── etabli/          espace de travail de Geppetto
+├── hermes/          graine de passerelle OpenAI
+├── iris/            ancien tokenizer géométrique, hors service
+└── vstar/           ancien parseur V★ côté Cœur, abandonné
 ```
 
-## Flux de données
+## Flux principal d’une note
 
-```
-[POST /notes] → createNote()
-  → storage.CreateNote()      ← écrit dans BoltDB
-  → indexer.Submit()          ← vectorisation dans RAG
-  → jardinier.Submit()        ← Jardinier (interne) : tags + résumé
-      → LLM                   ← prompts phrases nominales
-      → tag_note              ← sauvegarde tags
-      → re-index              ← avec contenu enrichi
-      → enrichBloc → enrichEtagère   ← propagation hiérarchique
-
-[POST /rag/search] ← recherche gravitationnelle
-  → embedder (Ollama/OpenAI)  ← vectorisation requête
-  → index.Search              ← hybride : sem + BM25 + hierarchy + freshness
-  → fusion RRF + gravity + MMR ← 6 couches de scoring
-
-[FileScanner] ← scan disque
-  → indexer.Submit()          ← indexation brute
-  → OnFileIndexed callback    ← Jardinier (externe) : enrichissement code
-      → enrichScan()          ← prompt code-aware
-      → re-index enrichi      ← tags + résumé en préfixe
+```text
+Création ou modification
+        ↓
+FileStorage écrit les fichiers plats
+        ├── Indexer découpe en chunks
+        │       ├── embedding
+        │       ├── vecteur float16 mmap
+        │       └── index BM25
+        └── Jardinier enrichit
+                ├── intentions / tags
+                ├── condensed_desc
+                └── propagation bloc → étagère → bibliothèque
 ```
 
-## Conventions
+Les fichiers plats sont intentionnels : ils rendent les données portables, inspectables et accessibles depuis l’extérieur du programme. Les embeddings ne sont pas stockés dans BoltDB. Le VectorStore les conserve dans un fichier binaire half-precision mappé en mémoire ; les métadonnées demeurent séparées et BM25 complète la recherche lexicale.
 
-- **Les noms simples appartiennent au développement.**
-- **L'opérationnel reçoit ses propres noms et ports** (config .env, jamais hardcodé)
-- **Binaires** : `coeur.exe` (canonique), backup avec extension `.bak.YYYYMMDD-N`
-- **Les notes longues** sont découpées par sections avant passage au LLM
-- **half-precision** : vecteurs stockés en float16 (2 bytes/dim), hot path zero-copy
+## RAG bidirectionnel
 
-## Zones d'ombre résiduelles
+Le contenu des bibliothèques alimente le RAG. Les résultats remontent en fonction de la requête, de la gravité et de la portée de la vue utilisateur.
 
-- `internal/config/` — mécanisme de chargement
-- `internal/tools/` — inventaire complet des outils agent
-- API endpoints non couverts (training, enrich, miroir)
-- Hermès — non fonctionnel, à ajuster
-- Seed — dépend de la normalisation UI Flutter
+```text
+Vue courante + requête
+        ↓
+embedding + BM25
+        ↓
+RRF + hiérarchie + fraîcheur
+        ↓
+cohésion + diversité MMR
+        ↓
+notes et sources adressables
+```
 
----
+La portée n’est pas une prison : elle rapproche certains contenus sans empêcher les résonances plus lointaines.
 
-*MAP.md — mise à jour 27 mai 2026*
+## Scanner — exploration externe
+
+Le Scanner est une étagère virtuelle en lecture seule sur des répertoires autorisés.
+
+```text
+Répertoires surveillés
+        ├── browse : structure, types et dates
+        ├── file : lecture plafonnée
+        ├── search : recherche hybride
+        ├── neighbors : proximité vectorielle
+        └── stats : classement et distribution
+```
+
+Il sait traiter le texte, le Markdown, le JSON et de nombreux langages de programmation. Pour le code, il peut extraire commentaires et documentation ou inclure le contenu complet selon la configuration. Il ne possède aucune fonction de modification, déplacement ou suppression des fichiers sources.
+
+Le Scanner explore ; le Jardinier peut ensuite enrichir les représentations indexées sans écrire dans les fichiers observés.
+
+## Services et statuts
+
+| Élément | Statut | Frontière |
+|---|---|---|
+| FileStorage | Fonctionnel | Données métier en fichiers plats |
+| RAG hybride | Fonctionnel | Recherche dans les représentations indexées |
+| Jardinier | Fonctionnel | Enrichissement continu |
+| Geppetto | Fonctionnel / évolutif | Agent conversationnel |
+| Scanner | Fonctionnel | Exploration externe en lecture seule |
+| Pénélope embarquée | Fonctionnel / évolutif | Embeddings locaux |
+| Ficelle intégrée | Expérimental | Parsing adapté au modèle |
+| MiroirWatcher | Fonctionnel | Import de pages manuscrites |
+| Hermès | Graine | Passerelle externe |
+| Iris | Abandonné | Trace de recherche |
+| VStar côté Cœur | Abandonné | Le format vivant appartient au Miroir |
+
+## Ports
+
+| Port | Service |
+|---|---|
+| 8008 | API principale du Cœur |
+| 9999 | service d’indexation Scanner |
+| 8010 | Pénélope lorsqu’elle est réveillée |
+
+Les ports opérationnels peuvent être configurés. Les noms simples appartiennent au développement ; le déploiement reçoit ses variables et ses chemins propres.
+
+## Documents à consulter ensuite
+
+- `README.md` : vision, démarrage et API publique.
+- `internal/rag/doc.go` : détail des six couches du RAG.
+- `internal/storage/doc.go` : organisation des fichiers métier.
+- `internal/api/api_scanner.go` : étagère virtuelle en lecture seule.
+- `docs/respiration-jardinier.md` : respiration et propagation du Jardinier.
+- Les `doc.go` de chaque package : contrats locaux.
+
+## Dette documentaire connue
+
+- Le module Go porte encore le nom historique `github.com/nicol/parnasse-backend`.
+- Les routes expérimentales doivent continuer à être marquées comme telles.
+- Les contrats entre Cœur, Miroir, Chronos, Ficelle et Pénélope doivent être rassemblés dans une carte d’écosystème commune.
