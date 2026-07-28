@@ -32,10 +32,13 @@
 // Les tags et les résumés enrichis par le Jardinier sont stockés dans
 // les meta.json de chaque niveau et dans le fichier notes.json.
 //
-// ## BoltDB (stockage interne)
+// ## Stockage vectoriel
 //
-// Utilisé pour le RAG (index vectoriel + BM25 persistent) et potentiellement
-// pour d'autres données internes non exposées directement.
+// Les vecteurs d'embedding sont stockés en half-precision (float16) dans un
+// fichier binaire mappé en mémoire (mmap). Pas de base de données — le VectorStore
+// lit directement les bytes sans conversion. Les métadonnées restent séparées
+// dans les fichiers JSON du FileStorage. BM25 complète la recherche lexicale
+// avec son propre index texte.
 //
 // # Résumés hiérarchiques
 //

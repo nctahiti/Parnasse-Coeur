@@ -46,7 +46,7 @@ cmd/                         ← point d'entrée
   │   ├── context_prompts.go ← construction prompts contextuels
   │   └── doc.go             ← architecture agents
   │
-  ├── internal/storage/      ← Persistance BoltDB + fichiers
+  ├── internal/storage/      ← Persistance fichiers plats
   │   └── doc.go             ← organisation du stockage
   │
   ├── internal/models/       ← Modèles de données (note, bloc, étagère, etc.)
@@ -75,7 +75,7 @@ cmd/                         ← point d'entrée
 
 ```
 [POST /notes] → createNote()
-  → storage.CreateNote()      ← écrit dans BoltDB
+  → storage.CreateNote()      ← écrit dans les fichiers plats
   → indexer.Submit()          ← vectorisation dans RAG
   → jardinier.Submit()        ← Jardinier (interne) : tags + résumé
       → LLM                   ← prompts phrases nominales
@@ -95,6 +95,39 @@ cmd/                         ← point d'entrée
       → re-index enrichi      ← tags + résumé en préfixe
 ```
 
+## Scanner — exploration externe
+
+Le Scanner est une étagère virtuelle en lecture seule sur des répertoires autorisés.
+
+```
+Répertoires surveillés
+  ├── browse   : structure, types et dates
+  ├── file     : lecture plafonnée
+  ├── search   : recherche hybride
+  ├── neighbors: proximité vectorielle
+  └── stats    : classement et distribution
+```
+
+Il traite le texte, le Markdown, le JSON et de nombreux langages de programmation. Pour le code, il peut extraire commentaires et documentation ou inclure le contenu complet selon la configuration. Il ne possède **aucune fonction de modification, déplacement ou suppression** des fichiers sources.
+
+Le Scanner explore ; le Jardinier peut ensuite enrichir les représentations indexées sans écrire dans les fichiers observés.
+
+## Statuts des composants
+
+| Composant | Statut | Rôle |
+|-----------|--------|------|
+| FileStorage | Fonctionnel | Données métier en fichiers plats |
+| RAG hybride | Fonctionnel | Recherche dans les représentations indexées |
+| Jardinier | Fonctionnel | Enrichissement continu |
+| Geppetto | Fonctionnel / évolutif | Agent conversationnel |
+| Scanner | Fonctionnel | Exploration externe en lecture seule |
+| Pénélope | Fonctionnel / évolutif | Embeddings locaux (lazy load) |
+| Ficelle | Expérimental | Parsing adapté au modèle |
+| MiroirWatcher | Fonctionnel | Import de pages manuscrites |
+| Hermès | Graine | Passerelle externe OpenAI |
+| Iris | Abandonné | Tokenizer géométrique |
+| VStar côté Cœur | Abandonné | Le format vivant appartient au Miroir |
+
 ## Conventions
 
 - **Les noms simples appartiennent au développement.**
@@ -103,14 +136,13 @@ cmd/                         ← point d'entrée
 - **Les notes longues** sont découpées par sections avant passage au LLM
 - **half-precision** : vecteurs stockés en float16 (2 bytes/dim), hot path zero-copy
 
-## Zones d'ombre résiduelles
+## En bref
 
-- `internal/config/` — mécanisme de chargement
-- `internal/tools/` — inventaire complet des outils agent
-- API endpoints non couverts (training, enrich, miroir)
-- Hermès — non fonctionnel, à ajuster
-- Seed — dépend de la normalisation UI Flutter
+- **Fichiers plats** : données portables, inspectables, accessibles hors programme
+- **Vecteurs mmap** : half-precision float16, hot path zero-copy, pas de BoltDB
+- **Ports** : API principale :8008, Scanner :9999, Pénélope :8010
+- **Binaires** : `coeur.exe` (canonique), backup `.bak.YYYYMMDD-N`
 
 ---
 
-*MAP.md — mise à jour 27 mai 2026*
+*MAP.md — mise à jour 28 juillet 2026*
