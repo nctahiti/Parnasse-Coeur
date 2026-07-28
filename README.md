@@ -4,6 +4,45 @@
 
 **Backend du Parnasse Numérique** — serveur REST en Go orchestrant le stockage, la recherche sémantique (RAG), l'enrichissement automatique (Jardinier) et l'agent conversationnel (Geppetto).
 
+## 🌿 Ce qu’est le Parnasse
+
+**Le Parnasse** est l’application. **Un parnasse** est l’expérience de l’esprit à travers ses réflexions : une surface de mémoire dont la matière réelle est faite de pensées, d’idées, de notes prises, d’intentions, de rappels et de supports d’écriture.
+
+Cette matière est organisée pour rester proche et consultable :
+
+```text
+Bibliothèque → Étagère → Bloc → Note
+```
+
+La **Note** est l’atome adressable du Parnasse. Elle porte un texte brut ou le sens extrait d’une source : transcription, description, interprétation, création ou observation scientifique. Sous cet atome, le Cœur traite aussi des éléments subordonnés — sections, chunks, mots et vecteurs — afin de rechercher et de contextualiser sans compliquer l’expérience visible.
+
+Les quatre vues sont intentionnellement simples. Elles ne changent pas la nature des données ; elles déterminent leur proximité :
+
+| Vue | Portée immédiate |
+|---|---|
+| Bibliothèque | Le domaine général et ses étagères |
+| Étagère | Un voisinage thématique et ses blocs |
+| Bloc | Un ensemble d’expressions liées et leurs sources |
+| Note | L’unité de sens, son texte et la source qui lui est reliée |
+
+La portée courante contextualise les remontées du RAG : les données utiles restent à proximité sans enfermer la recherche dans une frontière rigide.
+
+## 🧭 Statut des composants
+
+| Composant | Statut | Observation |
+|---|---|---|
+| CRUD hiérarchique et fichiers plats | **Fonctionnel** | Données accessibles hors de l’application |
+| RAG hybride BM25 + embeddings | **Fonctionnel** | Vecteurs float16 en fichier binaire mmap |
+| Jardinier | **Fonctionnel** | Enrichissement continu des notes |
+| Geppetto | **Fonctionnel / évolutif** | Conversation et boucle agentique |
+| Scanner | **Fonctionnel** | Exploration et analyse en lecture seule |
+| Pénélope embarquée | **Fonctionnel / évolutif** | Chargement à la demande dans le Cœur |
+| Ficelle | **Expérimental intégré** | Adaptation du parseur au format du modèle |
+| MiroirWatcher | **Fonctionnel** | Import des pages manuscrites |
+| Hermès | **Graine** | Passerelle externe non stabilisée |
+| Iris | **Abandonné** | Ancien tokenizer géométrique |
+| VStar côté Cœur | **Abandonné** | Parseur conservé comme trace historique |
+
 ---
 
 ## 🏛️ Architecture
@@ -20,7 +59,7 @@ internal/
   ├── api/          ← 30+ fichiers, endpoints HTTP (Gin)
   ├── rag/          ← moteur de recherche hybride 6 couches
   ├── agent/        ← Jardinier, Geppetto, Enricher, Boucle agentique
-  ├── storage/      ← persistance (FileStorage + BoltDB)
+  ├── storage/      ← données métier en fichiers plats ; index RAG séparé
   ├── models/       ← structures de données
   ├── contextbuilder/ ← 7 couches de contexte pour Geppetto
   ├── embedworker/  ← Pénélope (lazy load + idle shutdown 5 min)
@@ -34,15 +73,31 @@ internal/
 
 ## 🚀 Démarrage rapide
 
-```bash
-cd coeur
-go build -o operateur/coeur.exe ./cmd
+Le Cœur est séparé de l’interface et écrit en Go afin de limiter la dette de compilation et de permettre son déploiement sur le plus grand nombre de systèmes. La même base peut produire un binaire Windows, Linux ou Android ARM64.
 
-export DATA_PATH="F:\\Projet Parnasse\\data"
-export OLLAMA_URL="http://localhost:11434"
-export PORT=8000
-./operateur/coeur.exe
+Depuis la racine du dépôt :
+
+### Windows — PowerShell
+
+```powershell
+go build -o operateur/coeur.exe ./cmd
+$env:DATA_PATH = "F:\Projet Parnasse\data"
+$env:OLLAMA_URL = "http://localhost:11434"
+$env:PORT = "8008"
+.\operateur\coeur.exe
 ```
+
+### Linux
+
+```bash
+go build -o operateur/coeur ./cmd
+export DATA_PATH="./parnasse-data"
+export OLLAMA_URL="http://localhost:11434"
+export PORT=8008
+./operateur/coeur
+```
+
+Le chemin de module Go `github.com/nicol/parnasse-backend` est un héritage de la version précédente. Le dépôt canonique est désormais **nctahiti/Parnasse-Coeur** ; une migration du module devra être préparée séparément afin de ne pas casser les imports.
 
 **Variables d'environnement :**
 
@@ -68,6 +123,34 @@ GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -o operateur/coeur-arm64-pie ./
 | **API principale** | :8008 | CRUD, RAG, Agent, Miroir, Enrichissement |
 | **Scanner** | :9999 | Indexation de fichiers externes (code, docs) |
 | **Pénélope** | :8010 | Embedder ONNX/GGUF local (lazy load, idle shutdown) |
+
+## 🔭 Scanner — exploration complexe en lecture seule
+
+Le Scanner travaille à contre-courant du RAG bidirectionnel. Le RAG fait remonter des résonances depuis les bibliothèques ; le Scanner explore des espaces de fichiers externes sans les absorber ni les modifier.
+
+Il fournit plusieurs optiques complémentaires :
+
+| Optique | Fonction |
+|---|---|
+| **Surface** | Présente les racines surveillées comme une étagère virtuelle |
+| **Loupe** | Ouvre un fichier précis et une plage de contenu limitée |
+| **Longue-vue** | Recherche dans plusieurs fichiers et rapproche les résonances |
+| **Voisinage** | Retrouve les fichiers proches dans l’espace vectoriel |
+| **Structure** | Extrait commentaires, documentation et champs structurés selon le type |
+| **Analyse** | Classe les résultats par type, date, chemin et score |
+
+Les routes publiques du Cœur sont :
+
+| Endpoint | Rôle |
+|---|---|
+| `GET /api/scanner/shelf` | Racines surveillées |
+| `GET /api/scanner/browse` | Navigation et filtres par type, date ou nom |
+| `GET /api/scanner/file` | Lecture d’un fichier autorisé, plafonnée à 100 Kio |
+| `GET /api/scanner/search` | Recherche hybride avec gravité |
+| `GET /api/scanner/neighbors` | Voisins vectoriels |
+| `GET /api/scanner/stats` | Statistiques par type et date |
+
+Le Scanner n’expose **aucune route d’écriture, d’édition, de déplacement ou de suppression**. Les chemins doivent appartenir aux répertoires explicitement surveillés. Les extractions issues de plusieurs fichiers peuvent ensuite être rapprochées dans une optique d’analyse sans altérer les sources.
 
 ---
 
@@ -283,7 +366,8 @@ contenu de la note…
 | Embeddings | Ollama / Pénélope (ONNX/GGUF) / OpenAI |
 | RAG | Cosine similarity + BM25 + RRF + MMR |
 | Vecteurs | Half-precision (float16) mmap |
-| Stockage | FileStorage (JSON + fichiers) |
+| Stockage métier | Fichiers plats JSON + contenus, directement accessibles |
+| Stockage RAG | Métadonnées JSON + vecteurs float16 en fichier binaire mmap + BM25 |
 | Stemming | Snowball (français) |
 | Config | `.env` + variables d'environnement |
 
