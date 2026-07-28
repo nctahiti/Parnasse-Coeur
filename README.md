@@ -1,0 +1,309 @@
+# ❤️ Parnasse-Cœur
+
+> *« Tout est adressable. Les résumés montent, les précisions descendent. »*
+
+**Backend du Parnasse Numérique** — serveur REST en Go orchestrant le stockage, la recherche sémantique (RAG), l'enrichissement automatique (Jardinier) et l'agent conversationnel (Geppetto).
+
+---
+
+## 🏛️ Architecture
+
+```
+cmd/main.go  ← orchestre le démarrage
+  ├── Serveur API principale (:8008)
+  ├── Scanner API (:9999)
+  ├── MiroirWatcher (sync SD card → Serre, toutes les 15s)
+  ├── Pénélope — embedder ONNX lazy-load (:8010)
+  └── FreeOSMemory (toutes les 5 min)
+
+internal/
+  ├── api/          ← 30+ fichiers, endpoints HTTP (Gin)
+  ├── rag/          ← moteur de recherche hybride 6 couches
+  ├── agent/        ← Jardinier, Geppetto, Enricher, Boucle agentique
+  ├── storage/      ← persistance (FileStorage + BoltDB)
+  ├── models/       ← structures de données
+  ├── contextbuilder/ ← 7 couches de contexte pour Geppetto
+  ├── embedworker/  ← Pénélope (lazy load + idle shutdown 5 min)
+  ├── tools/        ← outils exécutables (tag_note, search_rag, list_blocs…)
+  ├── vstar/        ← parseur VStar (abandonné)
+  ├── iris/         ← tokenizer géométrique (hors service)
+  └── hermes/       ← gateway OpenAI (graine)
+```
+
+---
+
+## 🚀 Démarrage rapide
+
+```bash
+cd coeur
+go build -o operateur/coeur.exe ./cmd
+
+export DATA_PATH="F:\\Projet Parnasse\\data"
+export OLLAMA_URL="http://localhost:11434"
+export PORT=8000
+./operateur/coeur.exe
+```
+
+**Variables d'environnement :**
+
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `DATA_PATH` | `./parnasse-data` | Racine des données (bibliothèques, notes, RAG) |
+| `OLLAMA_URL` | `http://localhost:11434` | URL du serveur Ollama |
+| `OLLAMA_MODEL` | `mistral` | Modèle LLM par défaut |
+| `PORT` | `8008` | Port de l'API principale |
+| `RAG_BUFFER_SIZE` | `256` | Buffer d'indexation RAG |
+
+**Build tablette Android :**
+```bash
+GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -o operateur/coeur-arm64-pie ./cmd
+```
+
+---
+
+## 🌊 Les trois services
+
+| Service | Port | Rôle |
+|---------|------|------|
+| **API principale** | :8008 | CRUD, RAG, Agent, Miroir, Enrichissement |
+| **Scanner** | :9999 | Indexation de fichiers externes (code, docs) |
+| **Pénélope** | :8010 | Embedder ONNX/GGUF local (lazy load, idle shutdown) |
+
+---
+
+## 🔍 RAG — Moteur de recherche hybride
+
+Le RAG du Parnasse fusionne 4 signaux en 6 couches de scoring :
+
+```
+Couche 1 — Embedder        → vectorisation (Ollama/Pénélope/OpenAI)
+Couche 2 — Index dual      → VectorStore half-precision + BM25
+Couche 3 — Fusion RRF      → sem + BM25 + hierarchy + freshness
+Couche 4 — Syntax Modulators → '!' = précision, '?' = diversité
+Couche 5 — Cohesion Bonus  → bonus de contiguïté dans un document
+Couche 6 — MMR Diversity    → élimination des doublons sémantiques
+```
+
+**Paramètre clé : `gravity`** (0.0–1.0)
+- `0.0` = poésie : fraîcheur + hiérarchie dominent
+- `1.0` = précision : similarité sémantique + BM25 dominent
+
+**VectorStore** : mmap half-precision (float16, 2 bytes/dim). 103K vecteurs → 301 MB. Hot path zero-copy.
+
+### Endpoint RAG
+
+```
+POST /api/rag/search
+{
+  "query": "mémoire et attention",
+  "gravity": 0.5,
+  "top_k": 10,
+  "diversity": 0.3
+}
+```
+
+---
+
+## 🤖 Agents
+
+### Le Jardinier — enrichissement continu
+
+Déclenché automatiquement après chaque création/modification de note.
+
+```
+Note créée → Jardinier.Submit()
+  → Découpage en sections (si > 1500 chars)
+  → LLM : tags (phrases nominales) + condensed_desc
+  → Sauvegarde tags + métadonnées
+  → Re-indexation RAG avec contenu enrichi
+  → Propagation hiérarchique → bloc → étagère
+```
+
+2 canaux : **interne** (notes) + **externe** (fichiers scannés).
+
+### Geppetto — agent conversationnel
+
+Agent chat avec 7 couches de contexte (Persona, Tensions, Contexte opérationnel, Vue, Historique, Prompt, +1). Boucle agentique avec outils.
+
+```
+POST /api/agent/chat
+POST /api/agent/loop/stream    ← boucle agentique (SSE)
+```
+
+### L'Enricher — batch
+
+Enrichissement complet d'une bibliothèque (bottom-up : notes → blocs → étagères).
+
+```
+POST /api/enrich/trigger?library_id=<UUID>
+POST /api/agent/enrich/stream?library_id=<UUID>   ← SSE
+```
+
+### Ficelle — parseur auto-adaptatif
+
+Le LLM enseigne au parseur à le lire. Format `||` natif, rétrocompatible `@tag`/`@resume`.
+
+---
+
+## 📡 Endpoints API
+
+### CRUD hiérarchique
+
+```
+GET    /api/libraries
+POST   /api/libraries
+GET    /api/libraries/:lib_id
+GET    /api/libraries/:lib_id/etageres
+POST   /api/libraries/:lib_id/etageres
+GET    /api/libraries/:lib_id/etageres/:etagere_id/blocs
+POST   /api/libraries/:lib_id/etageres/:etagere_id/blocs
+GET    /api/libraries/:lib_id/etageres/:etagere_id/blocs/:bloc_id/notes
+POST   /api/libraries/:lib_id/etageres/:etagere_id/blocs/:bloc_id/notes
+PUT    /api/libraries/:lib_id/etageres/:etagere_id/blocs/:bloc_id/notes/:note_id
+DELETE /api/libraries/:lib_id/etageres/:etagere_id/blocs/:bloc_id/notes/:note_id
+```
+
+### RAG & Recherche
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/rag/search` | Recherche hybride (sémantique + BM25 + hiérarchie) |
+| `GET /api/rag/status` | État du RAG (taille index, mémoire) |
+| `POST /api/rag/reindex` | Réindexation forcée |
+| `GET /api/search?q=…` | Recherche full-text simple |
+
+### Agent & IA
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/agent/chat` | Conversation Geppetto |
+| `POST /api/agent/loop/stream` | Boucle agentique (SSE, outils) |
+| `GET /api/agent/memory` | Mémoire persistante |
+| `GET/PUT /api/agent/settings` | Configuration agent |
+
+### Enrichissement
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/enrich/trigger` | Déclenchement batch (bloquant) |
+| `POST /api/agent/enrich/stream` | Progression SSE |
+
+### Miroir (pont tablette)
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/miroir/sync` | Import manuel Miroir standalone → Parnasse |
+| `POST /api/miroir/command` | Commande Miroir (Transmutation) |
+| `GET /api/miroir/state` | État courant du Miroir |
+
+### Résumés & Inspection
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/summaries/:lib/:etagere/:bloc` | Résumés hiérarchiques (+debug) |
+| `GET /api/summaries/:lib` | Résumé bibliothèque |
+| `POST /api/libraries/:id/purge-deleted` | Nettoyage notes supprimées |
+
+### Modèles & Registre
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/models/registry` | Profils de modèles (Jardinier, Indexeur, Geppetto) |
+| `PUT /api/models/registry` | Mise à jour live (sans redémarrage) |
+
+### Workers & Debug
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/workers` | Workers (Pénélope) |
+| `GET /api/debug/llm-logs` | Buffer 100 derniers appels LLM |
+| `DELETE /api/debug/llm-logs` | Vider le buffer |
+
+### Scanner (port :9999)
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /scanner/status` | État du scanner |
+| `POST /scanner/start` | Démarrer le watcher |
+| `POST /scanner/stop` | Arrêter le watcher |
+| `POST /scanner/scan/once` | Scan manuel |
+| `GET /scanner/search` | Recherche dans l'index scanner |
+| `POST /scanner/config` | Configuration scanner |
+| `GET /scanner/neighbors` | Voisins vectoriels |
+| `GET /scanner/recent` | Fichiers récemment modifiés |
+
+### Divers
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /health` | Health check |
+| `POST /api/bootstrap` | Création bibliothèques système |
+| `POST /api/reorder` | Réordonner blocs/étagères |
+| `POST /api/attachments` | Pièces jointes |
+| `POST /api/training/*` | Entraînement (dataset, modèle) |
+
+---
+
+## 🧠 Architecture des données
+
+```
+Bibliothèque → Étagère → Bloc → Note (atome)
+```
+
+La **Note** est l'unité irréductible. Son ID est un UUID. Elle porte :
+- `Title` — extrait du contenu
+- `Content` — texte brut
+- `Tags` — phrases nominales (3-6 mots)
+- `Metadata` — `condensed_desc` + données d'enrichissement
+- `SourceFileType` — `none`, `miroir`, `pdf`, `image`...
+
+Chaque niveau a des **métadonnées** (tags, summary) générées par le Jardinier. Les résumés remontent (note → bloc → étagère → bibliothèque), les précisions descendent.
+
+### Format fichier note
+```
+# TITLE: Ma note
+# PAGE: 3
+# TAGS: navigation gravitationnelle, poésie computationnelle
+# CREATED: 2026-07-28T17:38:00Z
+# UPDATED: 2026-07-28T17:40:00Z
+# SOURCE: none
+---
+contenu de la note…
+```
+
+---
+
+## 🔧 Stack technique
+
+| Composant | Technologie |
+|-----------|-------------|
+| Langage | Go 1.21 |
+| HTTP | Gin |
+| ID | UUID v4 |
+| Embeddings | Ollama / Pénélope (ONNX/GGUF) / OpenAI |
+| RAG | Cosine similarity + BM25 + RRF + MMR |
+| Vecteurs | Half-precision (float16) mmap |
+| Stockage | FileStorage (JSON + fichiers) |
+| Stemming | Snowball (français) |
+| Config | `.env` + variables d'environnement |
+
+---
+
+## 📂 Documents internes
+
+| Fichier | Rôle |
+|---------|------|
+| `MAP.md` | Carte d'orientation des packages |
+| `docs/respiration-jardinier.md` | Architecture de la respiration du Jardinier |
+| Chaque package a son `doc.go` | Documentation Go package-level |
+
+---
+
+## 🖋️ Conventions
+
+- **Les noms simples** appartiennent au développement. L'opérationnel reçoit ses propres noms et ports (`.env`, jamais hardcodé)
+- **Binaires** : `coeur.exe` (canonique), backups `.bak.YYYYMMDD-N`
+- **Notes longues** découpées par sections avant passage au LLM
+- **Half-precision** : vecteurs float16, hot path zero-copy
+- **Tags = phrases nominales** (3-6 mots), pas des mots-clés plats
+- **`python3` absent du shell ADB** : toujours traiter le JSON côté hôte
