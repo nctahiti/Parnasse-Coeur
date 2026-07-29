@@ -9,10 +9,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"sort"
-	"strconv"
-	"strings"
-	"time"
+		"sort"
+		"strconv"
+		"strings"
+		"sync"
+		"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -813,6 +814,9 @@ func adbExec(args ...string) error {
 // miroirSync lit les pages du Miroir standalone (copiées sur stockage externe)
 // et les importe comme notes dans une étagère de la bibliothèque cible.
 func (s *Server) miroirSync(c *gin.Context) {
+	miroirSyncMu.Lock()
+	defer miroirSyncMu.Unlock()
+
 	var req struct {
 		LibraryID string `json:"library_id"`
 		BlockName string `json:"block_name"` // "standalone" par défaut
@@ -884,12 +888,9 @@ func (s *Server) miroirSync(c *gin.Context) {
 				continue
 			}
 		}
-		// Extraire un titre lisible du MDM : les mots après @, sans métadonnées
+		// Titre standard : p.N (ordre stable, compatible avec syncMiroirBlock)
 		pageNStr := strings.TrimPrefix(entry.Name(), "page_")
-		title := extractMdmTitle(text, entry.Name())
-		if pageNStr != "" {
-			title = fmt.Sprintf("%s [p.%s]", title, pageNStr)
-		}
+		title := fmt.Sprintf("p.%s", pageNStr)
 
 		existing, _ := s.storage.ListNotes(libID, etagereID, blocID)
 		dup := false
@@ -1066,6 +1067,8 @@ func (s *Server) linkMiroirPng(libID, etagereID, blocID, noteID, pngPath string)
 
 // ── Watcher Miroir — synchronisation automatique ──────────────────────────────
 
+var miroirSyncMu sync.Mutex
+
 // StartMiroirWatcher surveille périodiquement /sdcard/Documents/parnasse/miroir/
 // et importe les nouvelles pages dans la Serre > Miroir Standalone.
 func (s *Server) StartMiroirWatcher(interval time.Duration) {
@@ -1087,6 +1090,9 @@ func (s *Server) StartMiroirWatcher(interval time.Duration) {
 
 // syncMiroirBlock exécute la synchronisation pour un bloc Miroir.
 func (s *Server) syncMiroirBlock(libID, blockName string) {
+	miroirSyncMu.Lock()
+	defer miroirSyncMu.Unlock()
+
 	mirrorPath := filepath.Join("/sdcard/Documents/parnasse/miroir", blockName)
 	entries, err := os.ReadDir(mirrorPath)
 	if err != nil {
