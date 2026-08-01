@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -888,6 +889,25 @@ func (s *Server) listNotes(c *gin.Context) {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return
 	}
+
+	// Filtre temporel : ?since=ISO8601 → retourne uniquement les notes modifiées après
+	if sinceStr := c.Query("since"); sinceStr != "" {
+		if since, parseErr := time.Parse(time.RFC3339, sinceStr); parseErr == nil {
+			filtered := make([]models.Note, 0, len(notes))
+			for _, n := range notes {
+				if n.UpdatedDate.After(since) {
+					filtered = append(filtered, n)
+				}
+			}
+			notes = filtered
+		}
+	}
+
+	// Tri : updated DESC (les plus fraîches en premier)
+	sort.Slice(notes, func(i, j int) bool {
+		return notes[i].UpdatedDate.After(notes[j].UpdatedDate)
+	})
+
 	c.JSON(200, gin.H{"count": len(notes), "notes": notes})
 }
 
