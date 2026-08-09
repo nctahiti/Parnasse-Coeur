@@ -74,6 +74,13 @@ func (s *Server) registerMiroirRoutes() {
 
 	// ACK — Boîte aux lettres : Flutter baisse le drapeau après avoir relevé le courrier
 	s.router.POST("/api/miroir/ack", s.miroirAck)
+
+	// CONFIG — Configuration pour le Miroir standalone (Serre, étagère cible)
+	s.router.GET("/api/miroir/config", s.miroirConfig)
+
+	// BLOCS — Pont bidirectionnel Miroir standalone ↔ Parnasse
+	s.router.GET("/api/miroir/blocs", s.miroirListBlocs)    // liste les blocs de l'étagère Miroir
+	s.router.POST("/api/miroir/bloc", s.miroirCreateBloc)   // le Miroir notifie un nouveau bloc
 }
 
 // ── POST /api/miroir/session ──────────────────────────────────────────────────
@@ -1200,4 +1207,144 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 	if imported > 0 {
 		log.Printf("[MiroirWatcher] %d nouvelles pages importées dans %s > %s", imported, etagereTitle, blocTitle)
 	}
+}
+
+// ── GET /api/miroir/config ──────────────────────────────────────────────────
+// Retourne la configuration nécessaire au Miroir standalone pour se greffer.
+// Réponse : {library_id, shelf_id, shelf_title, coeur_url}
+
+type miroirConfigResponse struct {
+	LibraryID   string `json:"library_id"`
+	ShelfID     string `json:"shelf_id"`
+	ShelfTitle  string `json:"shelf_title"`
+	CoeurURL    string `json:"coeur_url"`
+}
+
+func (s *Server) miroirConfig(c *gin.Context) {
+	libID := s.getParnasseLibraryID()
+	shelfTitle := "Miroir Standalone"
+	shelfID := findEtagereByTitle(s.storage, libID, shelfTitle)
+	if shelfID == "" {
+		// Créer l'étagère si elle n'existe pas encore
+		et, err := s.storage.CreateEtagere(libID, shelfTitle, "miroir-sync")
+		if err != nil {
+			c.JSON(500, gin.H{"error": fmt.Sprintf("création étagère: %v", err)})
+			return
+		}
+		shelfID = et.ID
+	}
+
+	c.JSON(200, miroirConfigResponse{
+		LibraryID:  libID,
+		ShelfID:    shelfID,
+		ShelfTitle: shelfTitle,
+		CoeurURL:   "http://127.0.0.1:8008",
+	})
+}
+
+// ── GET /api/miroir/blocs ───────────────────────────────────────────────────
+// Liste les blocs de l'étagère Miroir Standalone.
+// Le Miroir standalone peut ainsi découvrir les blocs créés depuis Parnasse.
+
+type miroirBlocResume struct {
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	NbNotes  int    `json:"nb_notes"`
+}
+
+func (s *Server) miroirListBlocs(c *gin.Context) {
+	libID := s.getParnasseLibraryID()
+	shelfTitle := "Miroir Standalone"
+	shelfID := findEtagereByTitle(s.storage, libID, shelfTitle)
+	if shelfID == "" {
+		c.JSON(200, gin.H{"blocs": []miroirBlocResume{}})
+		return
+	}
+
+	blocs, err := s.storage.ListBlocs(libID, shelfID)
+	if err != nil {
+		c.JSON(500, gin.H{"error": fmt.Sprintf("liste blocs: %v", err)})
+		return
+	}
+
+	resumes := make([]miroirBlocResume, 0, len(blocs))
+	for _, b := range blocs {
+		allNotes, _ := s.storage.ListNotes(libID, shelfID, b.ID)
+		resumes = append(resumes, miroirBlocResume{
+			ID:      b.ID,
+			Title:   b.Title,
+			NbNotes: len(allNotes),
+		})
+	}
+
+	c.JSON(200, gin.H{"blocs": resumes})
+}
+
+// ── POST /api/miroir/bloc ───────────────────────────────────────────────────
+// Le Miroir standalone notifie le Cœur qu'un nouveau bloc existe.
+// Body : {block_id, block_name, nb_pages}
+// Le Cœur crée un bloc correspondant dans l'étagère Miroir Standalone.
+
+type miroirCreateBlocRequest struct {
+	BlockID   string `json:"block_id"`   // ID Miroir (nom du dossier dans files/blocks/)
+	BlockName string `json:"block_name"` // nom lisible (optionnel, défaut: block_id)
+	NbPages   int    `json:"nb_pages"`   // nombre de pages dans le bloc
+}
+
+func (s *Server) miroirCreateBloc(c *gin.Context) {
+	var req miroirCreateBlocRequest
+	if err := c.BindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": "body invalide"})
+		return
+	}
+	if req.BlockID == "" {
+		c.JSON(400, gin.H{"error": "block_id requis"})
+		return
+	}
+
+	libID := s.getParnasseLibraryID()
+	shelfTitle := "Miroir Standalone"
+	shelfID := findEtagereByTitle(s.storage, libID, shelfTitle)
+	if shelfID == "" {
+		et, err := s.storage.CreateEtagere(libID, shelfTitle, "miroir-sync")
+		if err != nil {
+			c.JSON(500, gin.H{"error": fmt.Sprintf("création étagère: %v", err)})
+			return
+		}
+		shelfID = et.ID
+	}
+
+	// Nom du bloc Parnasse = "Bloc <block_name ou block_id>"
+	blocName := req.BlockName
+	if blocName == "" {
+		blocName = req.BlockID
+	}
+	blocTitle := fmt.Sprintf("Bloc %s", blocName)
+
+	// Vérifier si le bloc existe déjà (par titre)
+	existingID := findBlocByTitle(s.storage, libID, shelfID, blocTitle)
+	if existingID != "" {
+		c.JSON(200, gin.H{
+			"ok":      true,
+			"bloc_id": existingID,
+			"existed": true,
+			"message": "bloc déjà existant",
+		})
+		return
+	}
+
+	bl, err := s.storage.CreateBloc(libID, shelfID, blocTitle, "miroir-standalone")
+	if err != nil {
+		c.JSON(500, gin.H{"error": fmt.Sprintf("création bloc: %v", err)})
+		return
+	}
+
+	log.Printf("[Miroir] Nouveau bloc notifié: %s → %s (Parnasse: %s)", req.BlockID, blocTitle, bl.ID)
+	c.JSON(201, gin.H{
+		"ok":         true,
+		"bloc_id":    bl.ID,
+		"mirror_id":  req.BlockID,
+		"nb_pages":   req.NbPages,
+		"existed":    false,
+	})
 }
