@@ -870,11 +870,25 @@ func (s *Server) miroirSync(c *gin.Context) {
 
 	imported := 0
 	skipped := 0
+	updated := 0
 	for _, entry := range entries {
 		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "page_") {
 			continue
 		}
 		pageDir := filepath.Join(mirrorPath, entry.Name())
+
+		// ── Témoin de boîte aux lettres ──
+		// Le Miroir écrit .miroir_temoin quand il exporte la page.
+		// Parnasse compare avec note.metadata["miroir_releve"] pour
+		// décider si la page a changé depuis la dernière relève.
+		temoinPath := filepath.Join(pageDir, ".miroir_temoin")
+		var miroirTemoinTime time.Time
+		var miroirTemoinStr string
+		if temoinBytes, err := os.ReadFile(temoinPath); err == nil {
+			miroirTemoinStr = strings.TrimSpace(string(temoinBytes))
+			miroirTemoinTime, _ = time.Parse(time.RFC3339, miroirTemoinStr)
+		}
+
 		// Préférer page.txt (déjà nettoyé par stripMdmTags), sinon page.mdm
 		var text string
 		txtFile := filepath.Join(pageDir, "page.txt")
@@ -883,39 +897,75 @@ func (s *Server) miroirSync(c *gin.Context) {
 		if err != nil {
 			data, err = os.ReadFile(mdmFile)
 			if err == nil && len(data) > 0 {
-				text = stripMdmTags(string(data)) // nettoyer @ et {meta}
+				text = stripMdmTags(string(data))
 			}
 		} else if len(data) > 0 {
-			text = string(data) // page.txt déjà propre
+			text = string(data)
 		}
 		if text == "" {
-			// Page sans texte — vérifier qu'au moins le bitmap existe
 			if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr != nil {
 				skipped++
 				continue
 			}
 		}
-		// Titre standard : p.N (ordre stable, compatible avec syncMiroirBlock)
+
 		pageNStr := strings.TrimPrefix(entry.Name(), "page_")
 		title := fmt.Sprintf("p.%s", pageNStr)
 
+		// Chercher une note existante par titre
 		existing, _ := s.storage.ListNotes(libID, etagereID, blocID)
-		dup := false
-		for _, n := range existing {
-			if n.Title == title {
-				dup = true
+		var existingNote *models.Note
+		for i := range existing {
+			if existing[i].Title == title {
+				existingNote = &existing[i]
 				break
 			}
 		}
-		if dup {
+
+		if existingNote != nil && !miroirTemoinTime.IsZero() {
+			// ── La note existe : comparer les témoins ──
+			releveStr, _ := existingNote.Metadata["miroir_releve"].(string)
+			releveTime, _ := time.Parse(time.RFC3339, releveStr)
+
+			if miroirTemoinTime.After(releveTime) {
+				// La page a changé → mise à jour
+				existingNote.Content = text
+				existingNote.UpdatedDate = time.Now()
+				if existingNote.Metadata == nil {
+					existingNote.Metadata = make(map[string]interface{})
+				}
+				existingNote.Metadata["miroir_releve"] = miroirTemoinStr
+				if err := s.storage.SaveNote(libID, etagereID, blocID, *existingNote); err != nil {
+					log.Printf("[MiroirSync] échec update %q: %v", title, err)
+					skipped++
+					continue
+				}
+				updated++
+				log.Printf("[MiroirSync] %s: updated", title)
+			} else {
+				skipped++
+			}
+			continue
+		}
+
+		if existingNote != nil {
+			// Pas de témoin → on ne peut pas décider → skip conservateur
 			skipped++
 			continue
 		}
 
+		// ── Note inexistante : création ──
 		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
 		if err != nil {
 			log.Printf("[MiroirSync] échec création note %q: %v", title, err)
 			continue
+		}
+		// Inscrire le témoin dans les métadonnées (# META: ligne dans le .txt)
+		if miroirTemoinStr != "" {
+			note.Metadata["miroir_releve"] = miroirTemoinStr
+			if saveErr := s.storage.SaveNote(libID, etagereID, blocID, *note); saveErr != nil {
+				log.Printf("[MiroirSync] échec save metadata %q: %v", title, saveErr)
+			}
 		}
 		// ═══ Attacher le PNG automatiquement ═══
 		pngPath := filepath.Join(pageDir, "bitmap.png")
@@ -933,8 +983,9 @@ func (s *Server) miroirSync(c *gin.Context) {
 		"bloc_id":     blocID,
 		"block_name":  req.BlockName,
 		"imported":    imported,
+		"updated":     updated,
 		"skipped":     skipped,
-		"total_pages": imported + skipped,
+		"total_pages": imported + updated + skipped,
 	})
 }
 
@@ -1215,30 +1266,51 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 
 type miroirConfigResponse struct {
 	LibraryID   string `json:"library_id"`
+	LibraryName string `json:"library_name"`
 	ShelfID     string `json:"shelf_id"`
 	ShelfTitle  string `json:"shelf_title"`
 	CoeurURL    string `json:"coeur_url"`
 }
 
+// miroirConfigEntry est un élément dans la liste multi-bibliothèques.
+type miroirConfigEntry struct {
+	LibraryID   string `json:"library_id"`
+	LibraryName string `json:"library_name"`
+	ShelfID     string `json:"shelf_id"`
+	ShelfTitle  string `json:"shelf_title"`
+}
+
 func (s *Server) miroirConfig(c *gin.Context) {
-	libID := s.getParnasseLibraryID()
 	shelfTitle := "Miroir Standalone"
-	shelfID := findEtagereByTitle(s.storage, libID, shelfTitle)
-	if shelfID == "" {
-		// Créer l'étagère si elle n'existe pas encore
-		et, err := s.storage.CreateEtagere(libID, shelfTitle, "miroir-sync")
-		if err != nil {
-			c.JSON(500, gin.H{"error": fmt.Sprintf("création étagère: %v", err)})
-			return
-		}
-		shelfID = et.ID
+	libs, err := s.storage.ListLibraries()
+	if err != nil {
+		c.JSON(500, gin.H{"error": fmt.Sprintf("liste bibliothèques: %v", err)})
+		return
 	}
 
-	c.JSON(200, miroirConfigResponse{
-		LibraryID:  libID,
-		ShelfID:    shelfID,
-		ShelfTitle: shelfTitle,
-		CoeurURL:   "http://127.0.0.1:8008",
+	entries := make([]miroirConfigEntry, 0, len(libs))
+	for _, l := range libs {
+		shelfID := findEtagereByTitle(s.storage, l.ID, shelfTitle)
+		if shelfID == "" {
+			// Créer l'étagère Miroir dans chaque bibliothèque qui n'en a pas encore
+			et, createErr := s.storage.CreateEtagere(l.ID, shelfTitle, "miroir-sync")
+			if createErr != nil {
+				log.Printf("[MiroirConfig] échec création étagère dans %s: %v", l.Name, createErr)
+				continue
+			}
+			shelfID = et.ID
+		}
+		entries = append(entries, miroirConfigEntry{
+			LibraryID:   l.ID,
+			LibraryName: l.Name,
+			ShelfID:     shelfID,
+			ShelfTitle:  shelfTitle,
+		})
+	}
+
+	c.JSON(200, gin.H{
+		"coeur_url": "http://127.0.0.1:8008",
+		"libraries": entries,
 	})
 }
 
@@ -1253,7 +1325,10 @@ type miroirBlocResume struct {
 }
 
 func (s *Server) miroirListBlocs(c *gin.Context) {
-	libID := s.getParnasseLibraryID()
+	libID := c.Query("library_id")
+	if libID == "" {
+		libID = s.getParnasseLibraryID()
+	}
 	shelfTitle := "Miroir Standalone"
 	shelfID := findEtagereByTitle(s.storage, libID, shelfTitle)
 	if shelfID == "" {
