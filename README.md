@@ -192,9 +192,16 @@ DELETE /api/libraries/:lib_id/etageres/:etagere_id/blocs/:bloc_id/notes/:note_id
 
 | Endpoint | Description |
 |----------|-------------|
-| `POST /api/miroir/sync` | Import manuel Miroir standalone → Parnasse |
+| `GET /api/miroir/config` | Configuration — toutes les bibliothèques avec leur étagère Miroir Standalone |
+| `GET /api/miroir/blocs?library_id=` | Blocs de l'étagère Miroir d'une bibliothèque |
+| `POST /api/miroir/bloc` | Le Miroir notifie un nouveau bloc → création dans Parnasse |
+| `POST /api/miroir/sync` | Sync Miroir standalone → Parnasse (upsert par témoin `.miroir_temoin`) |
 | `POST /api/miroir/command` | Commande Miroir (Transmutation) |
 | `GET /api/miroir/state` | État courant du Miroir |
+
+> **Témoin de boîte aux lettres** : `mirrorToSdcard()` écrit `.miroir_temoin` (timestamp UTC).  
+> `miroirSync()` compare avec `note.metadata["miroir_releve"]` → upsert si la page a changé, skip sinon.  
+> Pattern réutilisable documenté dans `miroir-fusion/docs/temoin-boite-aux-lettres.md`.
 
 ### Résumés & Inspection
 
