@@ -867,6 +867,18 @@ func (s *Server) miroirSync(c *gin.Context) {
 		}
 		blocID = bl.ID
 	}
+	// ═══ Pont block_id ↔ block_name : persister le nom du dossier Miroir ═══
+	if bl, err := s.storage.LoadBlocMetadata(libID, etagereID, blocID); err == nil {
+		if bl.Metadata == nil {
+			bl.Metadata = make(map[string]interface{})
+		}
+		if bl.Metadata["mirror_block_name"] != req.BlockName {
+			bl.Metadata["mirror_block_name"] = req.BlockName
+			if serr := s.storage.SaveBlocMetadata(libID, bl); serr != nil {
+				log.Printf("[MiroirSync] échec persistance mirror_block_name: %v", serr)
+			}
+		}
+	}
 
 	imported := 0
 	skipped := 0
@@ -910,6 +922,7 @@ func (s *Server) miroirSync(c *gin.Context) {
 		}
 
 		pageNStr := strings.TrimPrefix(entry.Name(), "page_")
+		pageN, _ := strconv.Atoi(pageNStr)
 		title := fmt.Sprintf("p.%s", pageNStr)
 
 		// Chercher une note existante par titre
@@ -954,8 +967,8 @@ func (s *Server) miroirSync(c *gin.Context) {
 			continue
 		}
 
-		// ── Note inexistante : création ──
-		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
+		// ── Note inexistante : création à la position du numéro de page ──
+		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, pageN-1)
 		if err != nil {
 			log.Printf("[MiroirSync] échec création note %q: %v", title, err)
 			continue
@@ -1013,6 +1026,18 @@ func findBlocByTitle(fs *storage.FileStorage, libID, etagereID, title string) st
 		if b.Title == title {
 			return b.ID
 		}
+	}
+	return ""
+}
+
+// blockMirrorName retourne le nom du dossier Miroir lié à un bloc Parnasse
+// (persisté dans Metadata["mirror_block_name"] par miroirSync/miroirCreateBloc).
+func blockMirrorName(b models.Bloc) string {
+	if b.Metadata == nil {
+		return ""
+	}
+	if n, ok := b.Metadata["mirror_block_name"].(string); ok {
+		return n
 	}
 	return ""
 }
@@ -1319,9 +1344,10 @@ func (s *Server) miroirConfig(c *gin.Context) {
 // Le Miroir standalone peut ainsi découvrir les blocs créés depuis Parnasse.
 
 type miroirBlocResume struct {
-	ID       string `json:"id"`
-	Title    string `json:"title"`
-	NbNotes  int    `json:"nb_notes"`
+	ID         string `json:"id"`
+	Title      string `json:"title"`
+	NbNotes    int    `json:"nb_notes"`
+	MirrorName string `json:"mirror_name"` // nom du dossier Miroir (ex: "standalone")
 }
 
 func (s *Server) miroirListBlocs(c *gin.Context) {
@@ -1346,9 +1372,10 @@ func (s *Server) miroirListBlocs(c *gin.Context) {
 	for _, b := range blocs {
 		allNotes, _ := s.storage.ListNotes(libID, shelfID, b.ID)
 		resumes = append(resumes, miroirBlocResume{
-			ID:      b.ID,
-			Title:   b.Title,
-			NbNotes: len(allNotes),
+			ID:         b.ID,
+			Title:      b.Title,
+			NbNotes:    len(allNotes),
+			MirrorName: blockMirrorName(b),
 		})
 	}
 
@@ -1412,6 +1439,14 @@ func (s *Server) miroirCreateBloc(c *gin.Context) {
 	if err != nil {
 		c.JSON(500, gin.H{"error": fmt.Sprintf("création bloc: %v", err)})
 		return
+	}
+	// ═══ Pont block_id ↔ block_name : persister le nom du dossier Miroir ═══
+	if bl.Metadata == nil {
+		bl.Metadata = make(map[string]interface{})
+	}
+	bl.Metadata["mirror_block_name"] = req.BlockID
+	if serr := s.storage.SaveBlocMetadata(libID, *bl); serr != nil {
+		log.Printf("[Miroir] échec persistance mirror_block_name: %v", serr)
 	}
 
 	log.Printf("[Miroir] Nouveau bloc notifié: %s → %s (Parnasse: %s)", req.BlockID, blocTitle, bl.ID)
