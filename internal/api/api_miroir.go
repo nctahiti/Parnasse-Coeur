@@ -990,6 +990,12 @@ func (s *Server) miroirSync(c *gin.Context) {
 		imported++
 	}
 
+	// ═══ Renormalisation : coudre l'ordre note ↔ capture (page_number = N) ═══
+	renumbered := renumberMiroirNotes(s.storage, libID, etagereID, blocID)
+	if renumbered > 0 {
+		log.Printf("[MiroirSync] renormalisation: %d notes réordonnées", renumbered)
+	}
+
 	c.JSON(200, gin.H{
 		"library_id":  libID,
 		"etagere_id":  etagereID,
@@ -998,6 +1004,7 @@ func (s *Server) miroirSync(c *gin.Context) {
 		"imported":    imported,
 		"updated":     updated,
 		"skipped":     skipped,
+		"renumbered":  renumbered,
 		"total_pages": imported + updated + skipped,
 	})
 }
@@ -1040,6 +1047,34 @@ func blockMirrorName(b models.Bloc) string {
 		return n
 	}
 	return ""
+}
+
+// renumberMiroirNotes réassigne PageNumber = N pour chaque note « p.N » du bloc.
+// Coud le fil d'ordre entre la note Parnasse et la capture Miroir page_N :
+// la position d'affichage redevient le numéro de page manuscrite.
+// Les notes sans titre « p.N » (ex: artefacts « Note ») sont ignorées.
+func renumberMiroirNotes(fs *storage.FileStorage, libID, etagereID, blocID string) int {
+	notes, err := fs.ListNotes(libID, etagereID, blocID)
+	if err != nil {
+		return 0
+	}
+	changed := 0
+	for _, n := range notes {
+		if !strings.HasPrefix(n.Title, "p.") {
+			continue
+		}
+		pn, err := strconv.Atoi(strings.TrimPrefix(n.Title, "p."))
+		if err != nil || pn < 0 {
+			continue
+		}
+		if n.PageNumber != pn {
+			n.PageNumber = pn
+			if fs.SaveNote(libID, etagereID, blocID, n) == nil {
+				changed++
+			}
+		}
+	}
+	return changed
 }
 
 // stripMdmTags nettoie le texte MDM : retire les métadonnées {…} et les @.
