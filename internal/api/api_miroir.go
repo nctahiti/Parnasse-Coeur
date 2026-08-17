@@ -953,6 +953,12 @@ func (s *Server) miroirSync(c *gin.Context) {
 					skipped++
 					continue
 				}
+				// Re-lier le PNG : la capture a pu changer avec le témoin
+				if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr == nil {
+					if linkErr := s.linkMiroirPng(libID, etagereID, blocID, existingNote.ID, filepath.Join(pageDir, "bitmap.png")); linkErr != nil {
+						log.Printf("[MiroirSync] échec liaison PNG %q: %v", title, linkErr)
+					}
+				}
 				updated++
 				log.Printf("[MiroirSync] %s: updated", title)
 			} else {
@@ -1241,7 +1247,7 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 		blocID = bl.ID
 	}
 
-	imported := 0
+	imported, updated := 0, 0
 	// Trier les pages par numéro pour préserver l'ordre du Miroir
 	var pageNames []string
 	for _, entry := range entries {
@@ -1257,9 +1263,9 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 	})
 
 	existing, _ := s.storage.ListNotes(libID, etagereID, blocID)
-	existingTitles := make(map[string]bool)
-	for _, n := range existing {
-		existingTitles[n.Title] = true
+	existingByTitle := make(map[string]*models.Note)
+	for i := range existing {
+		existingByTitle[existing[i].Title] = &existing[i]
 	}
 
 	for _, pageName := range pageNames {
@@ -1283,8 +1289,42 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 			}
 		}
 
-		if existingTitles[title] {
-			continue // déjà importée
+		// ── Témoin de boîte aux lettres ──
+		// Le Miroir écrit .miroir_temoin quand il exporte la page.
+		// On compare avec note.metadata["miroir_releve"] pour décider
+		// si la page a changé depuis la dernière relève.
+		temoinPath := filepath.Join(pageDir, ".miroir_temoin")
+		var temoinStr string
+		var temoinTime time.Time
+		if b, err := os.ReadFile(temoinPath); err == nil {
+			temoinStr = strings.TrimSpace(string(b))
+			temoinTime, _ = time.Parse(time.RFC3339, temoinStr)
+		}
+
+		if en := existingByTitle[title]; en != nil {
+			releveStr, _ := en.Metadata["miroir_releve"].(string)
+			releveTime, _ := time.Parse(time.RFC3339, releveStr)
+			if !temoinTime.IsZero() && temoinTime.After(releveTime) {
+				// La page a changé → mise à jour (contenu + témoin + PNG)
+				en.Content = text
+				en.UpdatedDate = time.Now()
+				if en.Metadata == nil {
+					en.Metadata = make(map[string]interface{})
+				}
+				en.Metadata["miroir_releve"] = temoinStr
+				if err := s.storage.SaveNote(libID, etagereID, blocID, *en); err != nil {
+					log.Printf("[MiroirWatcher] échec update %q: %v", title, err)
+					continue
+				}
+				if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr == nil {
+					if linkErr := s.linkMiroirPng(libID, etagereID, blocID, en.ID, filepath.Join(pageDir, "bitmap.png")); linkErr != nil {
+						log.Printf("[MiroirWatcher] échec liaison PNG %q: %v", title, linkErr)
+					}
+				}
+				updated++
+				log.Printf("[MiroirWatcher] %s: updated", title)
+			}
+			continue
 		}
 
 		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
@@ -1311,12 +1351,11 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 				log.Printf("[MiroirWatcher] échec liaison PNG %q: %v", title, linkErr)
 			}
 		}
-		existingTitles[title] = true
 		imported++
 	}
 
-	if imported > 0 {
-		log.Printf("[MiroirWatcher] %d nouvelles pages importées dans %s > %s", imported, etagereTitle, blocTitle)
+	if imported > 0 || updated > 0 {
+		log.Printf("[MiroirWatcher] %d importées, %d mises à jour dans %s > %s", imported, updated, etagereTitle, blocTitle)
 	}
 }
 
