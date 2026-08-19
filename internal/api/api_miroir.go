@@ -1200,15 +1200,37 @@ func (s *Server) StartMiroirWatcher(interval time.Duration) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
-	// Config par défaut : Serre > Miroir Standalone
+	// Config : Serre > Miroir Standalone — sync de TOUS les tiroirs Miroir.
+	// La source de vérité = les blocs Parnasse portant l'étiquette mirror_block_name.
 	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
-	blockName := "standalone"
+	etagereTitle := "Miroir Standalone"
+
+	syncAll := func() {
+		etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
+		if etagereID == "" {
+			return
+		}
+		blocs, err := s.storage.ListBlocs(libID, etagereID)
+		if err != nil {
+			return
+		}
+		for _, b := range blocs {
+			if b.Metadata == nil {
+				continue
+			}
+			name, ok := b.Metadata["mirror_block_name"].(string)
+			if !ok || name == "" {
+				continue
+			}
+			s.syncMiroirBlock(libID, name)
+		}
+	}
 
 	// Sync immédiate au démarrage
-	s.syncMiroirBlock(libID, blockName)
+	syncAll()
 
 	for range ticker.C {
-		s.syncMiroirBlock(libID, blockName)
+		syncAll()
 	}
 }
 
