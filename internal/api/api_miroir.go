@@ -1297,6 +1297,14 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 		// Titre standard : p.N (ordre stable, indépendant du contenu)
 		title := fmt.Sprintf("p.%s", pageNStr)
 
+		// Identité durable : note_id Parnasse gravé par le Miroir (.note_id).
+		// On joint par ID (identité) plutôt que par titre (position) — le titre
+		// change à la renumérotation, l'ID non.
+		noteID := ""
+		if b, err := os.ReadFile(filepath.Join(pageDir, ".note_id")); err == nil {
+			noteID = strings.TrimSpace(string(b))
+		}
+
 		// Texte : page.txt > page.mdm nettoyé > vide (page fantôme)
 		var text string
 		if data, err := os.ReadFile(filepath.Join(pageDir, "page.txt")); err == nil && len(data) > 0 {
@@ -1323,7 +1331,19 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 			temoinTime, _ = time.Parse(time.RFC3339, temoinStr)
 		}
 
-		if en := existingByTitle[title]; en != nil {
+		var en *models.Note
+		if noteID != "" {
+			for i := range existing {
+				if existing[i].ID == noteID {
+					en = &existing[i]
+					break
+				}
+			}
+		}
+		if en == nil {
+			en = existingByTitle[title]
+		}
+		if en != nil {
 			releveStr, _ := en.Metadata["miroir_releve"].(string)
 			releveTime, _ := time.Parse(time.RFC3339, releveStr)
 			if !temoinTime.IsZero() && temoinTime.After(releveTime) {
