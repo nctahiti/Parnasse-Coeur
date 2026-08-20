@@ -1083,6 +1083,34 @@ func renumberMiroirNotes(fs *storage.FileStorage, libID, etagereID, blocID strin
 	return changed
 }
 
+// renumberMiroirTitles réassigne titre « p.N » ET PageNumber = index dans l'ordre du bloc.
+// Comble les trous laissés par une insertion au milieu : les notes décalées reprennent
+// un numéro contigu. Les notes sans titre « p.N » (artefacts) sont ignorées.
+func renumberMiroirTitles(fs *storage.FileStorage, libID, etagereID, blocID string) int {
+	notes, err := fs.ListNotes(libID, etagereID, blocID)
+	if err != nil {
+		return 0
+	}
+	sort.Slice(notes, func(i, j int) bool { return notes[i].PageNumber < notes[j].PageNumber })
+	changed := 0
+	pn := 0
+	for _, n := range notes {
+		if !strings.HasPrefix(n.Title, "p.") {
+			continue
+		}
+		newTitle := fmt.Sprintf("p.%d", pn)
+		if n.Title != newTitle || n.PageNumber != pn {
+			n.Title = newTitle
+			n.PageNumber = pn
+			if fs.SaveNote(libID, etagereID, blocID, n) == nil {
+				changed++
+			}
+		}
+		pn++
+	}
+	return changed
+}
+
 // stripMdmTags nettoie le texte MDM : retire les métadonnées {…} et les @.
 func stripMdmTags(mdm string) string {
 	re := regexp.MustCompile(`\{[^}]*\}`)
@@ -1398,6 +1426,11 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 
 	if imported > 0 || updated > 0 {
 		log.Printf("[MiroirWatcher] %d importées, %d mises à jour dans %s > %s", imported, updated, etagereTitle, blocTitle)
+	}
+
+	// ═══ Renuméroter les titres (comble les trous d'une insertion au milieu) ═══
+	if renumbered := renumberMiroirTitles(s.storage, libID, etagereID, blocID); renumbered > 0 {
+		log.Printf("[MiroirWatcher] renumérotation titres: %d notes réordonnées", renumbered)
 	}
 }
 
