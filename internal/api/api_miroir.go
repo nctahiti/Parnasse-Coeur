@@ -1648,23 +1648,24 @@ func (s *Server) miroirGetPage(c *gin.Context) {
 		return
 	}
 
-	// Chercher la note à la position N (PageNumber = ordre canonique du bloc).
-	for _, n := range notes {
-		if n.PageNumber == pageN {
-			c.JSON(http.StatusOK, gin.H{
-				"block_id":         blockID,
-				"page_n":           pageN,
-				"total_notes":      len(notes),
-				"note_id":          n.ID,
-				"title":            n.Title,
-				"content":          n.Content,
-				"source_file_type": n.SourceFileType,
-			})
-			return
-		}
+	// Position = index dans la liste ordonnée (triée par PageNumber).
+	// L'identité est portée par note_id — jamais par le numéro de page.
+	// notes[pageN] reste exact même si PageNumber a des trous/doublons hérités.
+	if pageN >= 0 && pageN < len(notes) {
+		n := notes[pageN]
+		c.JSON(http.StatusOK, gin.H{
+			"block_id":         blockID,
+			"page_n":           pageN,
+			"total_notes":      len(notes),
+			"note_id":          n.ID,
+			"title":            n.Title,
+			"content":          n.Content,
+			"source_file_type": n.SourceFileType,
+		})
+		return
 	}
 
-	// Position vide → page vierge.
+	// Position hors liste → page vierge.
 	c.JSON(http.StatusOK, gin.H{
 		"block_id":    blockID,
 		"page_n":      pageN,
