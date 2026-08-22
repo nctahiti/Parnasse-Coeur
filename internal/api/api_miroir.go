@@ -81,6 +81,9 @@ func (s *Server) registerMiroirRoutes() {
 	// BLOCS — Pont bidirectionnel Miroir standalone ↔ Parnasse
 	s.router.GET("/api/miroir/blocs", s.miroirListBlocs)    // liste les blocs de l'étagère Miroir
 	s.router.POST("/api/miroir/bloc", s.miroirCreateBloc)   // le Miroir notifie un nouveau bloc
+
+	// PAGE — Parnasse = source unique. Le Miroir interroge « qu'y a-t-il à la page N ? »
+	s.router.GET("/api/miroir/page", s.miroirGetPage)
 }
 
 // ── POST /api/miroir/session ──────────────────────────────────────────────────
@@ -1606,4 +1609,82 @@ func (s *Server) miroirCreateBloc(c *gin.Context) {
 		"nb_pages":   req.NbPages,
 		"existed":    false,
 	})
+}
+
+// ── GET /api/miroir/page ────────────────────────────────────────────────────
+// Parnasse est la source de la structure. Le Miroir ne navigue plus par ses
+// propres dossiers page_N/ : il interroge « qu'y a-t-il à la page N de ce bloc ? »
+//
+// GET /api/miroir/page?block_id=<uuid>&page_n=N
+//   → { block_id, page_n, total_notes, note_id, title, content, source_file_type }
+//   → note_id = null si la position est vide (le Miroir affiche une page vierge).
+func (s *Server) miroirGetPage(c *gin.Context) {
+	blockID := c.Query("block_id")
+	if blockID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "block_id requis"})
+		return
+	}
+	pageN, err := strconv.Atoi(c.Query("page_n"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "page_n invalide"})
+		return
+	}
+
+	// Résoudre l'UUID du bloc → bibliothèque + étagère (l'UUID de bloc est unique).
+	libID, etagereID, ok := s.findBlocLocation(blockID)
+	if !ok {
+		c.JSON(http.StatusOK, gin.H{
+			"block_id":    blockID,
+			"page_n":      pageN,
+			"total_notes": 0,
+			"note_id":     nil,
+		})
+		return
+	}
+
+	notes, err := s.storage.ListNotes(libID, etagereID, blockID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("liste notes: %v", err)})
+		return
+	}
+
+	// Chercher la note à la position N (PageNumber = ordre canonique du bloc).
+	for _, n := range notes {
+		if n.PageNumber == pageN {
+			c.JSON(http.StatusOK, gin.H{
+				"block_id":         blockID,
+				"page_n":           pageN,
+				"total_notes":      len(notes),
+				"note_id":          n.ID,
+				"title":            n.Title,
+				"content":          n.Content,
+				"source_file_type": n.SourceFileType,
+			})
+			return
+		}
+	}
+
+	// Position vide → page vierge.
+	c.JSON(http.StatusOK, gin.H{
+		"block_id":    blockID,
+		"page_n":      pageN,
+		"total_notes": len(notes),
+		"note_id":     nil,
+	})
+}
+
+// findBlocLocation résout l'UUID d'un bloc vers (libraryID, etagereID).
+// Scan des bibliothèques — acceptable pour la taille du Parnasse.
+func (s *Server) findBlocLocation(blockID string) (string, string, bool) {
+	libs, err := s.storage.ListLibraries()
+	if err != nil {
+		return "", "", false
+	}
+	for _, lib := range libs {
+		etID, err := s.storage.FindEtagereForBloc(lib.ID, blockID)
+		if err == nil {
+			return lib.ID, etID, true
+		}
+	}
+	return "", "", false
 }
