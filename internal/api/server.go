@@ -542,6 +542,7 @@ func (s *Server) registerRoutes() {
 	// ========== NOTES ==========
 	s.router.GET("/api/libraries/:library_id/etageres/:etagere_id/blocs/:bloc_id/notes", s.listNotes)
 	s.router.POST("/api/libraries/:library_id/etageres/:etagere_id/blocs/:bloc_id/notes", s.createNote)
+	s.router.POST("/api/libraries/:library_id/etageres/:etagere_id/blocs/:bloc_id/notes/manuscript", s.createManuscriptNote)
 	s.router.GET("/api/libraries/:library_id/etageres/:etagere_id/blocs/:bloc_id/notes/:note_id", s.getNote)
 	s.router.PUT("/api/libraries/:library_id/etageres/:etagere_id/blocs/:bloc_id/notes/:note_id", s.updateNote)
 	s.router.DELETE("/api/libraries/:library_id/etageres/:etagere_id/blocs/:bloc_id/notes/:note_id", s.deleteNote)
@@ -971,6 +972,41 @@ func (s *Server) createNote(c *gin.Context) {
 		Tags:      req.Tags,
 	})
 
+	c.JSON(201, note)
+}
+
+// createManuscriptNote cree une note manuscrite VIDE nommee par le Coeur.
+// Flutter n'impose ni titre ni position : le Coeur decide seul du titre
+// "p.N" (position canonique) et rend note_id + page_number. La capture
+// arrive ensuite au premier stroke, jointe par note_id (watcher).
+func (s *Server) createManuscriptNote(c *gin.Context) {
+	libraryID := c.Param("library_id")
+	etagereID := c.Param("etagere_id")
+	blocID := c.Param("bloc_id")
+	var req struct {
+		InsertAfter *int `json:"insert_after"` // nil -> append, >=0 -> after this index
+	}
+	_ = c.ShouldBindJSON(&req)
+	insertIdx := -1
+	if req.InsertAfter != nil {
+		insertIdx = *req.InsertAfter
+	}
+	note, err := s.storage.CreateNote(libraryID, etagereID, blocID, "", "", insertIdx)
+	if err != nil {
+		c.JSON(500, gin.H{"error": err.Error()})
+		return
+	}
+	note.Title = fmt.Sprintf("p.%d", note.PageNumber)
+	note.SourceFileType = "ink"
+	if err := s.storage.SaveNote(libraryID, etagereID, blocID, *note); err != nil {
+		c.JSON(500, gin.H{"error": err.Error()})
+		return
+	}
+	// Re-aligne les titres p.N (comble les trous d'une insertion au milieu).
+	renumberMiroirTitles(s.storage, libraryID, etagereID, blocID)
+	if reloaded, err := s.storage.LoadNote(libraryID, etagereID, blocID, note.ID); err == nil {
+		note = &reloaded
+	}
 	c.JSON(201, note)
 }
 

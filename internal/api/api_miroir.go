@@ -982,6 +982,12 @@ func (s *Server) miroirSync(c *gin.Context) {
 			log.Printf("[MiroirSync] échec création note %q: %v", title, err)
 			continue
 		}
+		// ═══ Baptême côté Cœur : graver l'identité dans la capture ═══
+		// Le watcher (15s) lit .note_id et joint par identité — sans lui, il
+		// recréerait un doublon au tick suivant (le titre p.N a pu être renommé).
+		if werr := os.WriteFile(filepath.Join(pageDir, ".note_id"), []byte(note.ID), 0644); werr != nil {
+			log.Printf("[MiroirSync] échec gravage note_id %q: %v", title, werr)
+		}
 		// Inscrire le témoin dans les métadonnées (# META: ligne dans le .txt)
 		if miroirTemoinStr != "" {
 			note.Metadata["miroir_releve"] = miroirTemoinStr
@@ -1182,15 +1188,24 @@ func (s *Server) linkMiroirPng(libID, etagereID, blocID, noteID, pngPath string)
 	if err != nil {
 		return fmt.Errorf("lecture PNG source %s: %w", pngPath, err)
 	}
-	hash := sha256FileBytes(srcBytes)
-
 	filesDir := s.storage.FilesDir(libID)
 	if err := os.MkdirAll(filesDir, 0755); err != nil {
 		return fmt.Errorf("mkdir files: %w", err)
 	}
 
-	// Déduplication par hash
-	destPath := findExistingByHash(filesDir, hash, ".png")
+	// ═══ Chaque note a SON média — jamais partagé (identité 1:1) ═══
+	// La déduplication par hash liait deux notes à UNE capture : à la
+	// réouverture, le rappel par note_id montrait la capture d'une autre
+	// page. Le lien du média est l'identité — il n'est pas dédupliqué.
+	destPath := ""
+	if cur, err := s.storage.LoadNote(libID, etagereID, blocID, noteID); err == nil && cur.Metadata != nil {
+		if sp, ok := cur.Metadata["source_path"].(string); ok && sp != "" {
+			cand := filepath.Join(s.storage.BasePath(), sp)
+			if s.fileOwnedByNote(libID, etagereID, blocID, cand, noteID) {
+				destPath = cand // mise à jour en place de SON fichier
+			}
+		}
+	}
 	if destPath == "" {
 		destPath = filepath.Join(filesDir, uuid.New().String()+".png")
 		if err := os.WriteFile(destPath, srcBytes, 0644); err != nil {
@@ -1218,6 +1233,34 @@ func (s *Server) linkMiroirPng(libID, etagereID, blocID, noteID, pngPath string)
 	}
 	log.Printf("[Miroir] PNG lié: note %s → %s (%d octets)", noteID[:8], relPath, len(srcBytes))
 	return nil
+}
+
+// fileOwnedByNote vérifie qu'un fichier média n'appartient qu'à la note.
+// Héritage de la déduplication par hash : deux notes pouvaient partager un
+// même PNG. La note qui réécrit son lien ne peut partager — l'identité 1:1.
+func (s *Server) fileOwnedByNote(libID, etagereID, blocID, path, noteID string) bool {
+	notes, err := s.storage.ListNotes(libID, etagereID, blocID)
+	if err != nil {
+		return false
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return false
+	}
+	for _, n := range notes {
+		if n.ID == noteID {
+			continue
+		}
+		if n.Metadata == nil {
+			continue
+		}
+		if sp, ok := n.Metadata["source_path"].(string); ok && sp != "" {
+			if other, err := filepath.Abs(filepath.Join(s.storage.BasePath(), sp)); err == nil && other == abs {
+				return false // partagé avec une autre note → la note reprend son fichier
+			}
+		}
+	}
+	return true
 }
 
 // ── Watcher Miroir — synchronisation automatique ──────────────────────────────
@@ -1404,6 +1447,14 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 		if err != nil {
 			log.Printf("[MiroirWatcher] échec création note %q: %v", title, err)
 			continue
+		}
+
+		// ═══ Baptême côté Cœur : graver l'identité dans la capture ═══
+		// Le tick suivant joint par note_id (identité), jamais par titre (position).
+		// Sans ce gravage, la renumérotation renomme le titre → la jointure par titre
+		// échoue → le watcher recrée la note à chaque tick (cascade de doublons).
+		if werr := os.WriteFile(filepath.Join(pageDir, ".note_id"), []byte(note.ID), 0644); werr != nil {
+			log.Printf("[MiroirWatcher] échec gravage note_id %q: %v", title, werr)
 		}
 
 		// Notifier le Jardinier pour qu'il laboure cette note
@@ -1624,18 +1675,13 @@ func (s *Server) miroirGetPage(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "block_id requis"})
 		return
 	}
-	pageN, err := strconv.Atoi(c.Query("page_n"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "page_n invalide"})
-		return
-	}
 
 	// Résoudre l'UUID du bloc → bibliothèque + étagère (l'UUID de bloc est unique).
 	libID, etagereID, ok := s.findBlocLocation(blockID)
 	if !ok {
 		c.JSON(http.StatusOK, gin.H{
 			"block_id":    blockID,
-			"page_n":      pageN,
+			"page_n":      0,
 			"total_notes": 0,
 			"note_id":     nil,
 		})
@@ -1648,9 +1694,57 @@ func (s *Server) miroirGetPage(c *gin.Context) {
 		return
 	}
 
+	// ═══ Résolution par IDENTITÉ : note_id — la seule qui ne dérive pas ═══
+	// Un doublon de page_number, un trou hérité, une renumérotation : rien
+	// de cela ne bouge l'identité. La position est une réponse, pas une clé.
+	if noteID := c.Query("note_id"); noteID != "" {
+		pos := -1
+		for i, n := range notes {
+			if n.ID == noteID {
+				pos = i
+				break
+			}
+		}
+		// Input de navigation : le Cœur calcule le voisin depuis l'identité.
+		// ⚠️ Valeur entière nue (nav=1 / nav=-1) — le « + » serait lu comme espace.
+		if nv := c.Query("nav"); nv != "" {
+			if d, err := strconv.Atoi(nv); err == nil {
+				pos += d
+			}
+		}
+		if pos >= 0 && pos < len(notes) {
+			n := notes[pos]
+			c.JSON(http.StatusOK, gin.H{
+				"block_id":         blockID,
+				"page_n":           pos,
+				"total_notes":      len(notes),
+				"note_id":          n.ID,
+				"page_number":      n.PageNumber,
+				"title":            n.Title,
+				"content":          n.Content,
+				"source_file_type": n.SourceFileType,
+			})
+			return
+		}
+		// Position hors liste (ou note inconnue) → page vierge.
+		c.JSON(http.StatusOK, gin.H{
+			"block_id":    blockID,
+			"page_n":      0,
+			"total_notes": len(notes),
+			"note_id":     nil,
+		})
+		return
+	}
+
+	// ═══ Position index : lecture seule (fallback sans identité) ═══
 	// Position = index dans la liste ordonnée (triée par PageNumber).
 	// L'identité est portée par note_id — jamais par le numéro de page.
 	// notes[pageN] reste exact même si PageNumber a des trous/doublons hérités.
+	pageN, err := strconv.Atoi(c.Query("page_n"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "page_n invalide"})
+		return
+	}
 	if pageN >= 0 && pageN < len(notes) {
 		n := notes[pageN]
 		c.JSON(http.StatusOK, gin.H{
@@ -1658,6 +1752,7 @@ func (s *Server) miroirGetPage(c *gin.Context) {
 			"page_n":           pageN,
 			"total_notes":      len(notes),
 			"note_id":          n.ID,
+			"page_number":      n.PageNumber,
 			"title":            n.Title,
 			"content":          n.Content,
 			"source_file_type": n.SourceFileType,
