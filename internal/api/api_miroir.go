@@ -1208,9 +1208,14 @@ func (s *Server) linkMiroirPng(libID, etagereID, blocID, noteID, pngPath string)
 	}
 	if destPath == "" {
 		destPath = filepath.Join(filesDir, uuid.New().String()+".png")
-		if err := os.WriteFile(destPath, srcBytes, 0644); err != nil {
-			return fmt.Errorf("écriture PNG: %w", err)
-		}
+	}
+	// ═══ MISE À JOUR EN PLACE (26/08/2026) — les octets TOUJOURS ═══
+	// Un fichier déjà lié (source_path existant) était réutilisé SANS
+	// réécriture : seule la métadonnée changeait → le PNG restait au
+	// premier trait jamais tracé, alors que le texte se mettait à jour.
+	// La capture est écrite à CHAQUE lien — média frais, à chaque passe.
+	if err := os.WriteFile(destPath, srcBytes, 0644); err != nil {
+		return fmt.Errorf("écriture PNG: %w", err)
 	}
 
 	note, err := s.storage.LoadNote(libID, etagereID, blocID, noteID)
