@@ -1714,6 +1714,17 @@ func (e *ParnasseExecutor) loupeJumpTool(call ToolCall) ToolResult {
 	}
 }
 
+// scannerHTTPBase renvoie la base de l'API du Cœur : le Scanner est servi sur le
+// port du serveur ([MAIN] Scanner API). Le port vient de la variable PORT, aligné
+// sur le défaut de cmd/main.go (8008) — fini le 8000 en dur qui cassait list_scanner.
+func scannerHTTPBase() string {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8008"
+	}
+	return "http://localhost:" + port
+}
+
 // listScanner appelle l'API Cœur pour lister le contenu d'un répertoire
 // du workspace. Sans path : liste les dossiers racines surveillés par le Scanner.
 func (e *ParnasseExecutor) listScanner(call ToolCall) ToolResult {
@@ -1722,9 +1733,9 @@ func (e *ParnasseExecutor) listScanner(call ToolCall) ToolResult {
 	var reqURL string
 	if path == "" {
 		// Racine : lister les dossiers surveillés
-		reqURL = "http://localhost:8000/api/scanner/shelf"
+		reqURL = scannerHTTPBase() + "/api/scanner/shelf"
 	} else {
-		reqURL = "http://localhost:8000/api/scanner/browse?path=" + url.QueryEscape(path)
+		reqURL = scannerHTTPBase() + "/api/scanner/browse?path=" + url.QueryEscape(path)
 	}
 
 	resp, err := http.Get(reqURL)
