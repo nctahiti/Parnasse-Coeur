@@ -1728,6 +1728,8 @@ func (s *Server) miroirGetPage(c *gin.Context) {
 				"title":            n.Title,
 				"content":          n.Content,
 				"source_file_type": n.SourceFileType,
+			"capture":         capturePath(&n),
+			"updated_date":    n.UpdatedDate.UnixMilli(),
 			})
 			return
 		}
@@ -1761,6 +1763,8 @@ func (s *Server) miroirGetPage(c *gin.Context) {
 			"title":            n.Title,
 			"content":          n.Content,
 			"source_file_type": n.SourceFileType,
+			"capture":         capturePath(&n),
+			"updated_date":    n.UpdatedDate.UnixMilli(),
 		})
 		return
 	}
@@ -1772,6 +1776,18 @@ func (s *Server) miroirGetPage(c *gin.Context) {
 		"total_notes": len(notes),
 		"note_id":     nil,
 	})
+}
+
+// capturePath renvoie le média de capture d'une note (metadata.source_path) —
+// "" si la page est vierge. La matrice rend sa matière à la fenêtre.
+func capturePath(n *models.Note) string {
+	if n == nil {
+		return ""
+	}
+	if sp, ok := n.Metadata["source_path"].(string); ok {
+		return sp
+	}
+	return ""
 }
 
 // findBlocLocation résout l'UUID d'un bloc vers (libraryID, etagereID).
