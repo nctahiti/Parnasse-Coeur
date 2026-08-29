@@ -1509,8 +1509,9 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 
 // syncMiroirBlockTas — LE LIT DES FEUILLES VOLANTES (29/08/2026) : les dossiers
 // SD sans bloc étiqueté (perdus par un bug, sortis de leur contexte, orphelins
-// d'avant le pont) tombent dans un bloc unique « Tas » de la berge Miroir
-// Standalone. Chaque page garde son origine dans son titre : « <tiroir>-p.N ».
+// d'avant le pont) tombent dans LE Tas de la berge Miroir Standalone — via
+// EnsureTas (la rime unique du Cœur, plus jamais de création parallèle).
+// Chaque page garde son origine dans son titre : « <tiroir>-p.N ».
 func (s *Server) syncMiroirBlockTas(blockName string) {
 	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
 
@@ -1526,14 +1527,10 @@ func (s *Server) syncMiroirBlockTas(blockName string) {
 		etagereID = et.ID
 	}
 
-	tasID := findBlocByTitle(s.storage, libID, etagereID, "Tas")
-	if tasID == "" {
-		bl, err := s.storage.CreateBloc(libID, etagereID, "Tas", "miroir-sync")
-		if err != nil {
-			log.Printf("[MiroirWatcher] échec création du Tas: %v", err)
-			return
-		}
-		tasID = bl.ID
+	tasID, err := s.storage.EnsureTas(libID, etagereID)
+	if err != nil {
+		log.Printf("[MiroirWatcher] échec du Tas: %v", err)
+		return
 	}
 
 	s.syncMiroirBlockInto(libID, etagereID, tasID, blockName, blockName+"-")

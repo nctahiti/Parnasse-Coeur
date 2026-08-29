@@ -98,15 +98,18 @@ func (fs *FileStorage) FindSystemShelf(libraryID, sysTitle string) (string, erro
 	return "", nil
 }
 
-// EnsureTas garantit l'existence du bloc __tas__ dans une étagère.
-// Se matérialise à la première utilisation. Retourne l'ID du bloc __tas__.
+// EnsureTas garantit l'existence du bloc Tas dans une étagère.
+// Se matérialise à la première utilisation. Retourne l'ID du bloc Tas.
+// ⚠️ RIME RÉUNIE (29/08/2026) : reconnaît le titre canonique (SysTitleTas)
+// ET la catégorie « tas » (le dépôt du Parnasse crée « * Tas »/cat=tas) —
+// une seule rime, jamais deux Tas dans la même étagère.
 func (fs *FileStorage) EnsureTas(libraryID, etagereID string) (string, error) {
 	blocs, err := fs.ListBlocs(libraryID, etagereID)
 	if err != nil {
 		return "", err
 	}
 	for _, b := range blocs {
-		if b.Title == SysTitleTas {
+		if b.Title == SysTitleTas || b.Category == "tas" {
 			return b.ID, nil
 		}
 	}
