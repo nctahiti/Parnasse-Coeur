@@ -1314,13 +1314,14 @@ func (s *Server) StartMiroirWatcher(interval time.Duration) {
 						continue
 					}
 					seen[name] = true
-					s.syncMiroirBlockInto(lib.ID, et.ID, b.ID, name)
+					s.syncMiroirBlockInto(lib.ID, et.ID, b.ID, name, "")
 				}
 			}
 		}
 
-		// ═══ REPLI : les dossiers SD sans bloc étiqueté (tirages d'avant le
-		// pont, standalone orphelin) s'amarrent à la berge Miroir Standalone.
+		// ═══ REPLI — LE TAS : les dossiers SD sans bloc étiqueté (les feuilles
+		// volantes — perdues par un bug ou sorties de leur contexte) tombent
+		// dans un lit unique « Tas » au lieu de créer des « Bloc X » à répétition.
 		sdRoot := "/sdcard/Documents/parnasse/miroir"
 		if entries, err := os.ReadDir(sdRoot); err == nil {
 			for _, e := range entries {
@@ -1330,7 +1331,7 @@ func (s *Server) StartMiroirWatcher(interval time.Duration) {
 				if seen[e.Name()] {
 					continue
 				}
-				s.syncMiroirBlockLegacy(e.Name())
+				s.syncMiroirBlockTas(e.Name())
 			}
 		}
 	}
@@ -1347,7 +1348,9 @@ func (s *Server) StartMiroirWatcher(interval time.Duration) {
 // porte l'étiquette mirror_block_name. Le bloc existe déjà — c'est lui la
 // destination : ni création d'étagère, ni création de bloc. (29/08/2026 :
 // le Miroir est une fenêtre sur TOUT le Parnasse, plus une berge unique.)
-func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName string) {
+// titlePrefix : préfixe des titres (« standalone- » pour le Tas — les feuilles
+// volantes gardent leur origine sans collision avec les p.N des blocs réels).
+func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titlePrefix string) {
 	miroirSyncMu.Lock()
 	defer miroirSyncMu.Unlock()
 
@@ -1384,7 +1387,8 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName string)
 		pageNStr := strings.TrimPrefix(pageName, "page_")
 
 		// Titre standard : p.N (ordre stable, indépendant du contenu)
-		title := fmt.Sprintf("p.%s", pageNStr)
+		// ⚠️ Tas : <tiroir>-p.N — l'origine de la feuille volante reste lisible
+		title := fmt.Sprintf("%sp.%s", titlePrefix, pageNStr)
 
 		// Identité durable : note_id Parnasse gravé par le Miroir (.note_id).
 		// On joint par ID (identité) plutôt que par titre (position) — le titre
@@ -1503,10 +1507,11 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName string)
 	}
 }
 
-// syncMiroirBlockLegacy — voie historique : les dossiers SD SANS bloc étiqueté
-// (tirages d'avant le pont, standalone orphelin) s'amarrent à la berge
-// Serre > Miroir Standalone. C'est un repli, plus une frontière (29/08/2026).
-func (s *Server) syncMiroirBlockLegacy(blockName string) {
+// syncMiroirBlockTas — LE LIT DES FEUILLES VOLANTES (29/08/2026) : les dossiers
+// SD sans bloc étiqueté (perdus par un bug, sortis de leur contexte, orphelins
+// d'avant le pont) tombent dans un bloc unique « Tas » de la berge Miroir
+// Standalone. Chaque page garde son origine dans son titre : « <tiroir>-p.N ».
+func (s *Server) syncMiroirBlockTas(blockName string) {
 	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
 
 	// ⚠️ Résolution SANS le mutex : syncMiroirBlockInto pose le sien à l'import.
@@ -1521,18 +1526,17 @@ func (s *Server) syncMiroirBlockLegacy(blockName string) {
 		etagereID = et.ID
 	}
 
-	blocTitle := fmt.Sprintf("Bloc %s", blockName)
-	blocID := findBlocByTitle(s.storage, libID, etagereID, blocTitle)
-	if blocID == "" {
-		bl, err := s.storage.CreateBloc(libID, etagereID, blocTitle, "miroir-sync")
+	tasID := findBlocByTitle(s.storage, libID, etagereID, "Tas")
+	if tasID == "" {
+		bl, err := s.storage.CreateBloc(libID, etagereID, "Tas", "miroir-sync")
 		if err != nil {
-			log.Printf("[MiroirWatcher] échec création bloc: %v", err)
+			log.Printf("[MiroirWatcher] échec création du Tas: %v", err)
 			return
 		}
-		blocID = bl.ID
+		tasID = bl.ID
 	}
 
-	s.syncMiroirBlockInto(libID, etagereID, blocID, blockName)
+	s.syncMiroirBlockInto(libID, etagereID, tasID, blockName, blockName+"-")
 }
 
 // ── GET /api/miroir/config ──────────────────────────────────────────────────
