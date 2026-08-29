@@ -68,6 +68,7 @@ func (s *Server) registerMiroirRoutes() {
 	// COMMAND — Actions chorégraphiées (boutons, navigation)
 	// Toutes les commandes passent par le Cœur — pas de direct entre rives.
 	s.router.POST("/api/miroir/command", s.miroirCommand)
+	s.router.POST("/api/miroir/amarrer", s.miroirAmarrer)
 
 	// SYNC — Import des blocs Miroir standalone → étagère Parnasse
 	s.router.POST("/api/miroir/sync", s.miroirSync)
@@ -1273,35 +1274,64 @@ func (s *Server) fileOwnedByNote(libID, etagereID, blocID, path, noteID string) 
 var miroirSyncMu sync.Mutex
 
 // StartMiroirWatcher surveille périodiquement /sdcard/Documents/parnasse/miroir/
-// et importe les nouvelles pages dans la Serre > Miroir Standalone.
+// et importe les pages des blocs étiquetés — SUR TOUT LE PARNASSE.
 func (s *Server) StartMiroirWatcher(interval time.Duration) {
 	log.Printf("[MiroirWatcher] Démarrage — intervalle %v, dossier /sdcard/Documents/parnasse/miroir/", interval)
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
-	// Config : Serre > Miroir Standalone — sync de TOUS les tiroirs Miroir.
-	// La source de vérité = les blocs Parnasse portant l'étiquette mirror_block_name.
-	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
-	etagereTitle := "Miroir Standalone"
-
+	// ═══ LE RIVAGE UNIVERSEEL (29/08/2026) : le Miroir est une fenêtre sur
+	// TOUT le Parnasse. Un bloc étiqueté (mirror_block_name) est un canal,
+	// quelle que soit sa bibliothèque et son étagère. La berge « Miroir
+	// Standalone » n'est plus une frontière : elle reste la porte d'entrée
+	// (miroir/config) et le repli des dossiers SD orphelins.
 	syncAll := func() {
-		etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
-		if etagereID == "" {
-			return
-		}
-		blocs, err := s.storage.ListBlocs(libID, etagereID)
+		seen := make(map[string]bool)
+
+		libs, err := s.storage.ListLibraries()
 		if err != nil {
 			return
 		}
-		for _, b := range blocs {
-			if b.Metadata == nil {
+		for _, lib := range libs {
+			etageres, err := s.storage.ListEtageres(lib.ID)
+			if err != nil {
 				continue
 			}
-			name, ok := b.Metadata["mirror_block_name"].(string)
-			if !ok || name == "" {
-				continue
+			for _, et := range etageres {
+				blocs, err := s.storage.ListBlocs(lib.ID, et.ID)
+				if err != nil {
+					continue
+				}
+				for _, b := range blocs {
+					if b.Metadata == nil {
+						continue
+					}
+					name, ok := b.Metadata["mirror_block_name"].(string)
+					if !ok || name == "" {
+						continue
+					}
+					if seen[name] {
+						continue
+					}
+					seen[name] = true
+					s.syncMiroirBlockInto(lib.ID, et.ID, b.ID, name)
+				}
 			}
-			s.syncMiroirBlock(libID, name)
+		}
+
+		// ═══ REPLI : les dossiers SD sans bloc étiqueté (tirages d'avant le
+		// pont, standalone orphelin) s'amarrent à la berge Miroir Standalone.
+		sdRoot := "/sdcard/Documents/parnasse/miroir"
+		if entries, err := os.ReadDir(sdRoot); err == nil {
+			for _, e := range entries {
+				if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+					continue
+				}
+				if seen[e.Name()] {
+					continue
+				}
+				s.syncMiroirBlockLegacy(e.Name())
+			}
 		}
 	}
 
@@ -1313,8 +1343,11 @@ func (s *Server) StartMiroirWatcher(interval time.Duration) {
 	}
 }
 
-// syncMiroirBlock exécute la synchronisation pour un bloc Miroir.
-func (s *Server) syncMiroirBlock(libID, blockName string) {
+// syncMiroirBlockInto importe les pages d'un dossier SD DANS LE BLOC RÉEL qui
+// porte l'étiquette mirror_block_name. Le bloc existe déjà — c'est lui la
+// destination : ni création d'étagère, ni création de bloc. (29/08/2026 :
+// le Miroir est une fenêtre sur TOUT le Parnasse, plus une berge unique.)
+func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName string) {
 	miroirSyncMu.Lock()
 	defer miroirSyncMu.Unlock()
 
@@ -1323,29 +1356,6 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 	if err != nil {
 		// Dossier inexistant — normal sur PC ou si pas de stockage externe
 		return
-	}
-
-	// Ét agère "Miroir Standalone" — créer si nécessaire
-	etagereTitle := "Miroir Standalone"
-	etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
-	if etagereID == "" {
-		et, err := s.storage.CreateEtagere(libID, etagereTitle, "miroir-sync")
-		if err != nil {
-			log.Printf("[MiroirWatcher] échec création étagère: %v", err)
-			return
-		}
-		etagereID = et.ID
-	}
-
-	blocTitle := fmt.Sprintf("Bloc %s", blockName)
-	blocID := findBlocByTitle(s.storage, libID, etagereID, blocTitle)
-	if blocID == "" {
-		bl, err := s.storage.CreateBloc(libID, etagereID, blocTitle, "miroir-sync")
-		if err != nil {
-			log.Printf("[MiroirWatcher] échec création bloc: %v", err)
-			return
-		}
-		blocID = bl.ID
 	}
 
 	imported, updated := 0, 0
@@ -1484,13 +1494,45 @@ func (s *Server) syncMiroirBlock(libID, blockName string) {
 	}
 
 	if imported > 0 || updated > 0 {
-		log.Printf("[MiroirWatcher] %d importées, %d mises à jour dans %s > %s", imported, updated, etagereTitle, blocTitle)
+		log.Printf("[MiroirWatcher] %d importées, %d mises à jour dans le bloc %s (%s)", imported, updated, blockName, blocID)
 	}
 
 	// ═══ Renuméroter les titres (comble les trous d'une insertion au milieu) ═══
 	if renumbered := renumberMiroirTitles(s.storage, libID, etagereID, blocID); renumbered > 0 {
 		log.Printf("[MiroirWatcher] renumérotation titres: %d notes réordonnées", renumbered)
 	}
+}
+
+// syncMiroirBlockLegacy — voie historique : les dossiers SD SANS bloc étiqueté
+// (tirages d'avant le pont, standalone orphelin) s'amarrent à la berge
+// Serre > Miroir Standalone. C'est un repli, plus une frontière (29/08/2026).
+func (s *Server) syncMiroirBlockLegacy(blockName string) {
+	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
+
+	// ⚠️ Résolution SANS le mutex : syncMiroirBlockInto pose le sien à l'import.
+	etagereTitle := "Miroir Standalone"
+	etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
+	if etagereID == "" {
+		et, err := s.storage.CreateEtagere(libID, etagereTitle, "miroir-sync")
+		if err != nil {
+			log.Printf("[MiroirWatcher] échec création étagère: %v", err)
+			return
+		}
+		etagereID = et.ID
+	}
+
+	blocTitle := fmt.Sprintf("Bloc %s", blockName)
+	blocID := findBlocByTitle(s.storage, libID, etagereID, blocTitle)
+	if blocID == "" {
+		bl, err := s.storage.CreateBloc(libID, etagereID, blocTitle, "miroir-sync")
+		if err != nil {
+			log.Printf("[MiroirWatcher] échec création bloc: %v", err)
+			return
+		}
+		blocID = bl.ID
+	}
+
+	s.syncMiroirBlockInto(libID, etagereID, blocID, blockName)
 }
 
 // ── GET /api/miroir/config ──────────────────────────────────────────────────
@@ -1559,32 +1601,49 @@ type miroirBlocResume struct {
 }
 
 func (s *Server) miroirListBlocs(c *gin.Context) {
+	// ═══ LE RIVAGE UNIVERSEEL (29/08/2026) : la carte expose TOUS les blocs
+	// étiquetés — sans library_id → toutes les bibliothèques ; sinon cette
+	// bibliothèque. La fenêtre peut s'amarrer à n'importe quel bloc Parnasse,
+	// quelle que soit son étagère : le block_id est l'adresse, jamais la
+	// bibliothèque.
 	libID := c.Query("library_id")
-	if libID == "" {
-		libID = s.getParnasseLibraryID()
-	}
-	shelfTitle := "Miroir Standalone"
-	shelfID := findEtagereByTitle(s.storage, libID, shelfTitle)
-	if shelfID == "" {
-		c.JSON(200, gin.H{"blocs": []miroirBlocResume{}})
-		return
-	}
-
-	blocs, err := s.storage.ListBlocs(libID, shelfID)
-	if err != nil {
-		c.JSON(500, gin.H{"error": fmt.Sprintf("liste blocs: %v", err)})
-		return
+	var libs []models.Library
+	if libID != "" {
+		libs = []models.Library{{ID: libID}}
+	} else {
+		var err error
+		libs, err = s.storage.ListLibraries()
+		if err != nil {
+			c.JSON(500, gin.H{"error": fmt.Sprintf("liste bibliothèques: %v", err)})
+			return
+		}
 	}
 
-	resumes := make([]miroirBlocResume, 0, len(blocs))
-	for _, b := range blocs {
-		allNotes, _ := s.storage.ListNotes(libID, shelfID, b.ID)
-		resumes = append(resumes, miroirBlocResume{
-			ID:         b.ID,
-			Title:      b.Title,
-			NbNotes:    len(allNotes),
-			MirrorName: blockMirrorName(b),
-		})
+	resumes := make([]miroirBlocResume, 0, 8)
+	for _, lib := range libs {
+		etageres, err := s.storage.ListEtageres(lib.ID)
+		if err != nil {
+			continue
+		}
+		for _, et := range etageres {
+			blocs, err := s.storage.ListBlocs(lib.ID, et.ID)
+			if err != nil {
+				continue
+			}
+			for _, b := range blocs {
+				name := blockMirrorName(b)
+				if name == "" {
+					continue
+				}
+				allNotes, _ := s.storage.ListNotes(lib.ID, et.ID, b.ID)
+				resumes = append(resumes, miroirBlocResume{
+					ID:         b.ID,
+					Title:      b.Title,
+					NbNotes:    len(allNotes),
+					MirrorName: name,
+				})
+			}
+		}
 	}
 
 	c.JSON(200, gin.H{"blocs": resumes})
@@ -1665,6 +1724,50 @@ func (s *Server) miroirCreateBloc(c *gin.Context) {
 		"nb_pages":   req.NbPages,
 		"existed":    false,
 	})
+}
+
+// ═══ POST /api/miroir/amarrer — la fenêtre déclare son amarrage au Cœur ═══
+// La fenêtre (mode PARNASSE) annonce qu'elle s'amarre à un bloc : le Cœur pose
+// l'étiquette mirror_block_name = nom du tiroir. Dès lors, le rivage universel
+// (carte + veilleur) connaît ce bloc : ses pages SD deviennent un canal.
+// Body : {block_id, mirror_name}   Réponse : {ok, block_id, mirror_name}
+
+type miroirAmarrerRequest struct {
+	BlockID    string `json:"block_id"`
+	MirrorName string `json:"mirror_name"`
+}
+
+func (s *Server) miroirAmarrer(c *gin.Context) {
+	var req miroirAmarrerRequest
+	if err := c.BindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": "body invalide"})
+		return
+	}
+	if req.BlockID == "" || req.MirrorName == "" {
+		c.JSON(400, gin.H{"error": "block_id et mirror_name requis"})
+		return
+	}
+	libID, etagereID, ok := s.findBlocLocation(req.BlockID)
+	if !ok {
+		c.JSON(404, gin.H{"error": "bloc inconnu"})
+		return
+	}
+	bl, err := s.storage.LoadBlocMetadata(libID, etagereID, req.BlockID)
+	if err != nil {
+		c.JSON(500, gin.H{"error": "métadonnées bloc"})
+		return
+	}
+	if bl.Metadata == nil {
+		bl.Metadata = make(map[string]interface{})
+	}
+	bl.Metadata["mirror_block_name"] = req.MirrorName
+	if serr := s.storage.SaveBlocMetadata(libID, bl); serr != nil {
+		log.Printf("[Miroir] échec persistance mirror_block_name: %v", serr)
+		c.JSON(500, gin.H{"error": "persistance"})
+		return
+	}
+	log.Printf("[Miroir] ⚓ Amarré: bloc %s → tiroir %s", req.BlockID, req.MirrorName)
+	c.JSON(200, gin.H{"ok": true, "block_id": req.BlockID, "mirror_name": req.MirrorName})
 }
 
 // ── GET /api/miroir/page ────────────────────────────────────────────────────
