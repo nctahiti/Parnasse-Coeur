@@ -887,6 +887,10 @@ func (s *Server) miroirSync(c *gin.Context) {
 	imported := 0
 	skipped := 0
 	updated := 0
+	// ⚓ MARÉE 30/08 — la mer calme : le temps du dernier témoin du bloc.
+	// Pendant que la plume écrit, la renormalisation attendrait — elle
+	// ferait danser la position dictée sous les doigts.
+	var dernierTemoin time.Time
 	for _, entry := range entries {
 		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "page_") {
 			continue
@@ -903,6 +907,9 @@ func (s *Server) miroirSync(c *gin.Context) {
 		if temoinBytes, err := os.ReadFile(temoinPath); err == nil {
 			miroirTemoinStr = strings.TrimSpace(string(temoinBytes))
 			miroirTemoinTime, _ = time.Parse(time.RFC3339, miroirTemoinStr)
+			if miroirTemoinTime.After(dernierTemoin) {
+				dernierTemoin = miroirTemoinTime
+			}
 		}
 
 		// Préférer page.txt (déjà nettoyé par stripMdmTags), sinon page.mdm
@@ -1007,9 +1014,19 @@ func (s *Server) miroirSync(c *gin.Context) {
 	}
 
 	// ═══ Renormalisation : coudre l'ordre note ↔ capture (page_number = N) ═══
-	renumbered := renumberMiroirNotes(s.storage, libID, etagereID, blocID)
-	if renumbered > 0 {
-		log.Printf("[MiroirSync] renormalisation: %d notes réordonnées", renumbered)
+	// ⚓ MARÉE 30/08 — LA MER CALME : pendant que la plume écrit (le dernier
+	// témoin frais), la renormalisation attendrait — elle ferait danser la
+	// position dictée sous les doigts (le total 466→471 en une marée, les
+	// doublons « Note »). Elle attend la mer d'huile : un repos de 45 s,
+	// puis elle coud l'ordre au fil.
+	renumbered := 0
+	if time.Since(dernierTemoin) > 45*time.Second {
+		renumbered = renumberMiroirNotes(s.storage, libID, etagereID, blocID)
+		if renumbered > 0 {
+			log.Printf("[MiroirSync] renormalisation: %d notes réordonnées", renumbered)
+		}
+	} else if !dernierTemoin.IsZero() {
+		log.Printf("[MiroirSync] mer agitée (dernier témoin %s) — renormalisation attendue", dernierTemoin.Format(time.RFC3339))
 	}
 
 	c.JSON(200, gin.H{
