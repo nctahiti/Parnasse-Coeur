@@ -1293,7 +1293,7 @@ var miroirSyncMu sync.Mutex
 // StartMiroirWatcher surveille périodiquement /sdcard/Documents/parnasse/miroir/
 // et importe les pages des blocs étiquetés — SUR TOUT LE PARNASSE.
 func (s *Server) StartMiroirWatcher(interval time.Duration) {
-	log.Printf("[MiroirWatcher] Démarrage — intervalle %v, dossier /sdcard/Documents/parnasse/miroir/", interval)
+	log.Printf("[Semeur] Démarrage — intervalle %v, dossier /sdcard/Documents/parnasse/miroir/", interval)
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
@@ -1453,6 +1453,25 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 		if en == nil {
 			en = existingByTitle[title]
 		}
+		if en == nil {
+			// ⚓ MARÉE 06/09 — LE SEMEUR RECONNAÎT : quand l'identité (note_id de la
+			// SD, écrite par une session d'avant) ET le titre (p.N renuméroté par
+			// la danse) ont tous deux menti, la note vivante est encore celle qui
+			// TIENT LA POSITION du dossier (page_N — la vérité du tiroir, jamais
+			// renumérotée). Joindre par la position → UPDATE, jamais CREATE
+			// aveugle : sinon un quantum naît à chaque tick (cascade vue le
+			// 06/09/2026 : 42bfa02e semé puis re-semé à chaque passage — les
+			// réimportations successives créaient des identités fraîches et la
+			// fenêtre tombait en MATRICE).
+			if pn, err := strconv.Atoi(pageNStr); err == nil {
+				for i := range existing {
+					if existing[i].PageNumber == pn {
+						en = &existing[i]
+						break
+					}
+				}
+			}
+		}
 		if en != nil {
 			releveStr, _ := en.Metadata["miroir_releve"].(string)
 			releveTime, _ := time.Parse(time.RFC3339, releveStr)
@@ -1465,23 +1484,23 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 				}
 				en.Metadata["miroir_releve"] = temoinStr
 				if err := s.storage.SaveNote(libID, etagereID, blocID, *en); err != nil {
-					log.Printf("[MiroirWatcher] échec update %q: %v", title, err)
+					log.Printf("[Semeur] échec update %q: %v", title, err)
 					continue
 				}
 				if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr == nil {
 					if linkErr := s.linkMiroirPng(libID, etagereID, blocID, en.ID, filepath.Join(pageDir, "bitmap.png")); linkErr != nil {
-						log.Printf("[MiroirWatcher] échec liaison PNG %q: %v", title, linkErr)
+						log.Printf("[Semeur] échec liaison PNG %q: %v", title, linkErr)
 					}
 				}
 				updated++
-				log.Printf("[MiroirWatcher] %s: updated", title)
+				log.Printf("[Semeur] %s: updated", title)
 			}
 			continue
 		}
 
 		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, -1)
 		if err != nil {
-			log.Printf("[MiroirWatcher] échec création note %q: %v", title, err)
+			log.Printf("[Semeur] échec création note %q: %v", title, err)
 			continue
 		}
 
@@ -1490,7 +1509,7 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 		// Sans ce gravage, la renumérotation renomme le titre → la jointure par titre
 		// échoue → le watcher recrée la note à chaque tick (cascade de doublons).
 		if werr := os.WriteFile(filepath.Join(pageDir, ".note_id"), []byte(note.ID), 0644); werr != nil {
-			log.Printf("[MiroirWatcher] échec gravage note_id %q: %v", title, werr)
+			log.Printf("[Semeur] échec gravage note_id %q: %v", title, werr)
 		}
 
 		// Notifier le Jardinier pour qu'il laboure cette note
@@ -1508,19 +1527,19 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 		pngPath := filepath.Join(pageDir, "bitmap.png")
 		if _, statErr := os.Stat(pngPath); statErr == nil {
 			if linkErr := s.linkMiroirPng(libID, etagereID, blocID, note.ID, pngPath); linkErr != nil {
-				log.Printf("[MiroirWatcher] échec liaison PNG %q: %v", title, linkErr)
+				log.Printf("[Semeur] échec liaison PNG %q: %v", title, linkErr)
 			}
 		}
 		imported++
 	}
 
 	if imported > 0 || updated > 0 {
-		log.Printf("[MiroirWatcher] %d importées, %d mises à jour dans le bloc %s (%s)", imported, updated, blockName, blocID)
+		log.Printf("[Semeur] %d importées, %d mises à jour dans le bloc %s (%s)", imported, updated, blockName, blocID)
 	}
 
 	// ═══ Renuméroter les titres (comble les trous d'une insertion au milieu) ═══
 	if renumbered := renumberMiroirTitles(s.storage, libID, etagereID, blocID); renumbered > 0 {
-		log.Printf("[MiroirWatcher] renumérotation titres: %d notes réordonnées", renumbered)
+		log.Printf("[Semeur] renumérotation titres: %d notes réordonnées", renumbered)
 	}
 }
 
@@ -1538,7 +1557,7 @@ func (s *Server) syncMiroirBlockTas(blockName string) {
 	if etagereID == "" {
 		et, err := s.storage.CreateEtagere(libID, etagereTitle, "miroir-sync")
 		if err != nil {
-			log.Printf("[MiroirWatcher] échec création étagère: %v", err)
+			log.Printf("[Semeur] échec création étagère: %v", err)
 			return
 		}
 		etagereID = et.ID
@@ -1546,7 +1565,7 @@ func (s *Server) syncMiroirBlockTas(blockName string) {
 
 	tasID, err := s.storage.EnsureTas(libID, etagereID)
 	if err != nil {
-		log.Printf("[MiroirWatcher] échec du Tas: %v", err)
+		log.Printf("[Semeur] échec du Tas: %v", err)
 		return
 	}
 
