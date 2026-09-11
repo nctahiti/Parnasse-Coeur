@@ -1473,6 +1473,19 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 			}
 		}
 		if en != nil {
+			// ⚓ MARÉE 11/09 — LA LIE GRAVÉE : si la jointure a retrouvé la note par
+			// le titre ou par la position, c'est que l'identité gravée dans la
+			// capture (SD) mentait — vieux tiroir rival, note morte, session
+			// d'avant. On regrave alors l'identité VRAIE dans la capture : sans ce
+			// geste, la lie reste sur la SD pour toujours et chaque tick repasse
+			// par le titre (ou par la position), jamais par l'identité.
+			if noteID != en.ID {
+				if werr := os.WriteFile(filepath.Join(pageDir, ".note_id"), []byte(en.ID), 0644); werr != nil {
+					log.Printf("[Semeur] échec regravure note_id %q: %v", title, werr)
+				} else {
+					log.Printf("[Semeur] %s: identité regravée (%s → %s)", title, noteID, en.ID)
+				}
+			}
 			releveStr, _ := en.Metadata["miroir_releve"].(string)
 			releveTime, _ := time.Parse(time.RFC3339, releveStr)
 			if !temoinTime.IsZero() && temoinTime.After(releveTime) {
