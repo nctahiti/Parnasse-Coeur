@@ -820,16 +820,16 @@ func adbExec(args ...string) error {
 	return nil
 }
 
-// ── POST /api/miroir/sync — Import Miroir standalone → étagère Parnasse ──────
+// ── POST /api/miroir/sync — LE GUICHET : la même résolution que le veilleur ──
 
-// miroirSync lit les pages du Miroir standalone (copiées sur stockage externe)
-// et les importe comme notes dans une étagère de la bibliothèque cible.
+// miroirSync (12/09/2026) — le guichet ne crée plus de maison : il rejoint
+// celle du canal. Une page qui entre par cette porte va dans le bloc qui porte
+// l'écoutille (mirror_block_name), où qu'il vive dans le Parnasse ; si personne
+// ne réclame le nom, elle est feuille volante et tombe au Tas. C'est la
+// résolution du veilleur, à la vitesse de la plume (3 s au lieu de 15 s).
 func (s *Server) miroirSync(c *gin.Context) {
-	miroirSyncMu.Lock()
-	defer miroirSyncMu.Unlock()
-
 	var req struct {
-		LibraryID string `json:"library_id"`
+		LibraryID string `json:"library_id"` // conservé pour la compatibilité du corps — la résolution balaye tout le Parnasse
 		BlockName string `json:"block_name"` // "standalone" par défaut
 	}
 	if err := c.BindJSON(&req); err != nil {
@@ -840,206 +840,93 @@ func (s *Server) miroirSync(c *gin.Context) {
 	}
 
 	mirrorPath := filepath.Join("/sdcard/Documents/parnasse/miroir", req.BlockName)
-	entries, err := os.ReadDir(mirrorPath)
-	if err != nil {
+	if _, err := os.ReadDir(mirrorPath); err != nil {
 		c.JSON(404, gin.H{"error": fmt.Sprintf("dossier miroir introuvable: %s — %v", mirrorPath, err)})
 		return
 	}
 
-	libID := req.LibraryID
-	if libID == "" {
-		libID = s.getParnasseLibraryID()
-	}
-
-	etagereTitle := "Miroir Standalone"
-	etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
-	if etagereID == "" {
-		et, err := s.storage.CreateEtagere(libID, etagereTitle, "miroir-sync")
-		if err != nil {
-			c.JSON(500, gin.H{"error": fmt.Sprintf("création étagère: %v", err)})
-			return
-		}
-		etagereID = et.ID
-	}
-	blocTitle := fmt.Sprintf("Bloc %s", req.BlockName)
-	blocID := findBlocByTitle(s.storage, libID, etagereID, blocTitle)
+	// ═══ L'ÉCOUTILLE D'ABORD — une page, une maison.
+	libID, etagereID, blocID := s.findMiroirCanalByName(req.BlockName)
+	titrePrefixe := ""
+	resolution := "canal"
 	if blocID == "" {
-		bl, err := s.storage.CreateBloc(libID, etagereID, blocTitle, "miroir-sync")
-		if err != nil {
-			c.JSON(500, gin.H{"error": fmt.Sprintf("création bloc: %v", err)})
-			return
-		}
-		blocID = bl.ID
+		// ═══ LE REPLI — le Tas : personne ne réclame le nom, la feuille est
+		// volante ; son origine reste lisible dans son titre (<tiroir>-p.N).
+		libID, etagereID, blocID = s.ensureMiroirTas()
+		resolution = "tas"
+		titrePrefixe = req.BlockName + "-"
 	}
-	// ═══ Pont block_id ↔ block_name : persister le nom du dossier Miroir ═══
-	if bl, err := s.storage.LoadBlocMetadata(libID, etagereID, blocID); err == nil {
-		if bl.Metadata == nil {
-			bl.Metadata = make(map[string]interface{})
-		}
-		if bl.Metadata["mirror_block_name"] != req.BlockName {
-			bl.Metadata["mirror_block_name"] = req.BlockName
-			if serr := s.storage.SaveBlocMetadata(libID, bl); serr != nil {
-				log.Printf("[MiroirSync] échec persistance mirror_block_name: %v", serr)
-			}
-		}
+	if blocID == "" {
+		c.JSON(500, gin.H{"error": "repli Tas indisponible"})
+		return
 	}
+	log.Printf("[MiroirSync] guichet: bloc %s → %s %s (%s)", req.BlockName, resolution, blocID, libID)
 
-	imported := 0
-	skipped := 0
-	updated := 0
-	// ⚓ MARÉE 30/08 — la mer calme : le temps du dernier témoin du bloc.
-	// Pendant que la plume écrit, la renormalisation attendrait — elle
-	// ferait danser la position dictée sous les doigts.
-	var dernierTemoin time.Time
-	for _, entry := range entries {
-		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "page_") {
-			continue
-		}
-		pageDir := filepath.Join(mirrorPath, entry.Name())
-
-		// ── Témoin de boîte aux lettres ──
-		// Le Miroir écrit .miroir_temoin quand il exporte la page.
-		// Parnasse compare avec note.metadata["miroir_releve"] pour
-		// décider si la page a changé depuis la dernière relève.
-		temoinPath := filepath.Join(pageDir, ".miroir_temoin")
-		var miroirTemoinTime time.Time
-		var miroirTemoinStr string
-		if temoinBytes, err := os.ReadFile(temoinPath); err == nil {
-			miroirTemoinStr = strings.TrimSpace(string(temoinBytes))
-			miroirTemoinTime, _ = time.Parse(time.RFC3339, miroirTemoinStr)
-			if miroirTemoinTime.After(dernierTemoin) {
-				dernierTemoin = miroirTemoinTime
-			}
-		}
-
-		// Préférer page.txt (déjà nettoyé par stripMdmTags), sinon page.mdm
-		var text string
-		txtFile := filepath.Join(pageDir, "page.txt")
-		mdmFile := filepath.Join(pageDir, "page.mdm")
-		data, err := os.ReadFile(txtFile)
-		if err != nil {
-			data, err = os.ReadFile(mdmFile)
-			if err == nil && len(data) > 0 {
-				text = stripMdmTags(string(data))
-			}
-		} else if len(data) > 0 {
-			text = string(data)
-		}
-		if text == "" {
-			if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr != nil {
-				skipped++
-				continue
-			}
-		}
-
-		pageNStr := strings.TrimPrefix(entry.Name(), "page_")
-		pageN, _ := strconv.Atoi(pageNStr)
-		title := fmt.Sprintf("p.%s", pageNStr)
-
-		// Chercher une note existante par titre
-		existing, _ := s.storage.ListNotes(libID, etagereID, blocID)
-		var existingNote *models.Note
-		for i := range existing {
-			if existing[i].Title == title {
-				existingNote = &existing[i]
-				break
-			}
-		}
-
-		if existingNote != nil && !miroirTemoinTime.IsZero() {
-			// ── La note existe : comparer les témoins ──
-			releveStr, _ := existingNote.Metadata["miroir_releve"].(string)
-			releveTime, _ := time.Parse(time.RFC3339, releveStr)
-
-			if miroirTemoinTime.After(releveTime) {
-				// La page a changé → mise à jour
-				existingNote.Content = text
-				existingNote.UpdatedDate = time.Now()
-				if existingNote.Metadata == nil {
-					existingNote.Metadata = make(map[string]interface{})
-				}
-				existingNote.Metadata["miroir_releve"] = miroirTemoinStr
-				if err := s.storage.SaveNote(libID, etagereID, blocID, *existingNote); err != nil {
-					log.Printf("[MiroirSync] échec update %q: %v", title, err)
-					skipped++
-					continue
-				}
-				// Re-lier le PNG : la capture a pu changer avec le témoin
-				if _, statErr := os.Stat(filepath.Join(pageDir, "bitmap.png")); statErr == nil {
-					if linkErr := s.linkMiroirPng(libID, etagereID, blocID, existingNote.ID, filepath.Join(pageDir, "bitmap.png")); linkErr != nil {
-						log.Printf("[MiroirSync] échec liaison PNG %q: %v", title, linkErr)
-					}
-				}
-				updated++
-				log.Printf("[MiroirSync] %s: updated", title)
-			} else {
-				skipped++
-			}
-			continue
-		}
-
-		if existingNote != nil {
-			// Pas de témoin → on ne peut pas décider → skip conservateur
-			skipped++
-			continue
-		}
-
-		// ── Note inexistante : création à la position du numéro de page ──
-		note, err := s.storage.CreateNote(libID, etagereID, blocID, title, text, pageN-1)
-		if err != nil {
-			log.Printf("[MiroirSync] échec création note %q: %v", title, err)
-			continue
-		}
-		// ═══ Baptême côté Cœur : graver l'identité dans la capture ═══
-		// Le watcher (15s) lit .note_id et joint par identité — sans lui, il
-		// recréerait un doublon au tick suivant (le titre p.N a pu être renommé).
-		if werr := os.WriteFile(filepath.Join(pageDir, ".note_id"), []byte(note.ID), 0644); werr != nil {
-			log.Printf("[MiroirSync] échec gravage note_id %q: %v", title, werr)
-		}
-		// Inscrire le témoin dans les métadonnées (# META: ligne dans le .txt)
-		if miroirTemoinStr != "" {
-			note.Metadata["miroir_releve"] = miroirTemoinStr
-			if saveErr := s.storage.SaveNote(libID, etagereID, blocID, *note); saveErr != nil {
-				log.Printf("[MiroirSync] échec save metadata %q: %v", title, saveErr)
-			}
-		}
-		// ═══ Attacher le PNG automatiquement ═══
-		pngPath := filepath.Join(pageDir, "bitmap.png")
-		if _, statErr := os.Stat(pngPath); statErr == nil {
-			if linkErr := s.linkMiroirPng(libID, etagereID, blocID, note.ID, pngPath); linkErr != nil {
-				log.Printf("[MiroirSync] échec liaison PNG %q: %v", title, linkErr)
-			}
-		}
-		imported++
-	}
-
-	// ═══ Renormalisation : coudre l'ordre note ↔ capture (page_number = N) ═══
-	// ⚓ MARÉE 30/08 — LA MER CALME : pendant que la plume écrit (le dernier
-	// témoin frais), la renormalisation attendrait — elle ferait danser la
-	// position dictée sous les doigts (le total 466→471 en une marée, les
-	// doublons « Note »). Elle attend la mer d'huile : un repos de 45 s,
-	// puis elle coud l'ordre au fil.
-	renumbered := 0
-	if time.Since(dernierTemoin) > 45*time.Second {
-		renumbered = renumberMiroirNotes(s.storage, libID, etagereID, blocID)
-		if renumbered > 0 {
-			log.Printf("[MiroirSync] renormalisation: %d notes réordonnées", renumbered)
-		}
-	} else if !dernierTemoin.IsZero() {
-		log.Printf("[MiroirSync] mer agitée (dernier témoin %s) — renormalisation attendue", dernierTemoin.Format(time.RFC3339))
-	}
+	imported, updated := s.syncMiroirBlockInto(libID, etagereID, blocID, req.BlockName, titrePrefixe)
 
 	c.JSON(200, gin.H{
 		"library_id":  libID,
 		"etagere_id":  etagereID,
 		"bloc_id":     blocID,
 		"block_name":  req.BlockName,
+		"resolution":  resolution,
 		"imported":    imported,
 		"updated":     updated,
-		"skipped":     skipped,
-		"renumbered":  renumbered,
-		"total_pages": imported + updated + skipped,
+		"total_pages": imported + updated,
 	})
+}
+
+// findMiroirCanalByName — L'ÉCOUTILLE : le bloc étiqueté (mirror_block_name)
+// est le canal, où qu'il vive dans le Parnasse. Même balayage et même
+// premier-gagnant que le veilleur (syncAll) — les deux portes résolvent pareil.
+func (s *Server) findMiroirCanalByName(blockName string) (string, string, string) {
+	libs, err := s.storage.ListLibraries()
+	if err != nil {
+		return "", "", ""
+	}
+	for _, lib := range libs {
+		etageres, err := s.storage.ListEtageres(lib.ID)
+		if err != nil {
+			continue
+		}
+		for _, et := range etageres {
+			blocs, err := s.storage.ListBlocs(lib.ID, et.ID)
+			if err != nil {
+				continue
+			}
+			for _, b := range blocs {
+				if b.Metadata == nil {
+					continue
+				}
+				if name, ok := b.Metadata["mirror_block_name"].(string); ok && name == blockName {
+					return lib.ID, et.ID, b.ID
+				}
+			}
+		}
+	}
+	return "", "", ""
+}
+
+// ensureMiroirTas — LE LIT DES FEUILLES VOLANTES : l'étagère « Miroir Standalone »
+// de la berge, puis le Tas (EnsureTas — la rime unique du Cœur, plus jamais de
+// création parallèle).
+func (s *Server) ensureMiroirTas() (string, string, string) {
+	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
+	etagereID := findEtagereByTitle(s.storage, libID, "Miroir Standalone")
+	if etagereID == "" {
+		et, err := s.storage.CreateEtagere(libID, "Miroir Standalone", "miroir-sync")
+		if err != nil {
+			log.Printf("[Semeur] échec création étagère: %v", err)
+			return "", "", ""
+		}
+		etagereID = et.ID
+	}
+	tasID, err := s.storage.EnsureTas(libID, etagereID)
+	if err != nil {
+		log.Printf("[Semeur] échec du Tas: %v", err)
+		return "", "", ""
+	}
+	return libID, etagereID, tasID
 }
 
 // findEtagereByTitle cherche une étagère par son titre dans une bibliothèque.
@@ -1080,34 +967,6 @@ func blockMirrorName(b models.Bloc) string {
 		return n
 	}
 	return ""
-}
-
-// renumberMiroirNotes réassigne PageNumber = N pour chaque note « p.N » du bloc.
-// Coud le fil d'ordre entre la note Parnasse et la capture Miroir page_N :
-// la position d'affichage redevient le numéro de page manuscrite.
-// Les notes sans titre « p.N » (ex: artefacts « Note ») sont ignorées.
-func renumberMiroirNotes(fs *storage.FileStorage, libID, etagereID, blocID string) int {
-	notes, err := fs.ListNotes(libID, etagereID, blocID)
-	if err != nil {
-		return 0
-	}
-	changed := 0
-	for _, n := range notes {
-		if !strings.HasPrefix(n.Title, "p.") {
-			continue
-		}
-		pn, err := strconv.Atoi(strings.TrimPrefix(n.Title, "p."))
-		if err != nil || pn < 0 {
-			continue
-		}
-		if n.PageNumber != pn {
-			n.PageNumber = pn
-			if fs.SaveNote(libID, etagereID, blocID, n) == nil {
-				changed++
-			}
-		}
-	}
-	return changed
 }
 
 // renumberMiroirTitles réassigne titre « p.N » ET PageNumber = index dans l'ordre du bloc.
@@ -1367,7 +1226,7 @@ func (s *Server) StartMiroirWatcher(interval time.Duration) {
 // le Miroir est une fenêtre sur TOUT le Parnasse, plus une berge unique.)
 // titlePrefix : préfixe des titres (« standalone- » pour le Tas — les feuilles
 // volantes gardent leur origine sans collision avec les p.N des blocs réels).
-func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titlePrefix string) {
+func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titlePrefix string) (int, int) {
 	miroirSyncMu.Lock()
 	defer miroirSyncMu.Unlock()
 
@@ -1375,10 +1234,12 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 	entries, err := os.ReadDir(mirrorPath)
 	if err != nil {
 		// Dossier inexistant — normal sur PC ou si pas de stockage externe
-		return
+		return 0, 0
 	}
 
 	imported, updated := 0, 0
+	// Le dernier témoin du bloc : dit si la mer est calme (la renumérotation attend).
+	var dernierTemoin time.Time
 	// Trier les pages par numéro pour préserver l'ordre du Miroir
 	var pageNames []string
 	for _, entry := range entries {
@@ -1439,6 +1300,9 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 		if b, err := os.ReadFile(temoinPath); err == nil {
 			temoinStr = strings.TrimSpace(string(b))
 			temoinTime, _ = time.Parse(time.RFC3339, temoinStr)
+		}
+		if !temoinTime.IsZero() && temoinTime.After(dernierTemoin) {
+			dernierTemoin = temoinTime
 		}
 
 		var en *models.Note
@@ -1550,10 +1414,16 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 		log.Printf("[Semeur] %d importées, %d mises à jour dans le bloc %s (%s)", imported, updated, blockName, blocID)
 	}
 
-	// ═══ Renuméroter les titres (comble les trous d'une insertion au milieu) ═══
-	if renumbered := renumberMiroirTitles(s.storage, libID, etagereID, blocID); renumbered > 0 {
-		log.Printf("[Semeur] renumérotation titres: %d notes réordonnées", renumbered)
+	// ═══ Renuméroter les titres — LA MER CALME (30/08, portée ici le 12/09) :
+	// pendant que la plume écrit (témoin frais), la renormalisation attendrait —
+	// elle ferait danser l'ordre sous les doigts. Quelle que soit la porte
+	// (veilleur 15 s ou guichet 3 s), on ne recoud que la mer d'huile (45 s).
+	if time.Since(dernierTemoin) > 45*time.Second {
+		if renumbered := renumberMiroirTitles(s.storage, libID, etagereID, blocID); renumbered > 0 {
+			log.Printf("[Semeur] renumérotation titres: %d notes réordonnées", renumbered)
+		}
 	}
+	return imported, updated
 }
 
 // syncMiroirBlockTas — LE LIT DES FEUILLES VOLANTES (29/08/2026) : les dossiers
@@ -1561,28 +1431,13 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 // d'avant le pont) tombent dans LE Tas de la berge Miroir Standalone — via
 // EnsureTas (la rime unique du Cœur, plus jamais de création parallèle).
 // Chaque page garde son origine dans son titre : « <tiroir>-p.N ».
-func (s *Server) syncMiroirBlockTas(blockName string) {
-	libID := "3225cb96-a14f-4d6d-a965-dd3431489a74"
-
+func (s *Server) syncMiroirBlockTas(blockName string) (int, int) {
 	// ⚠️ Résolution SANS le mutex : syncMiroirBlockInto pose le sien à l'import.
-	etagereTitle := "Miroir Standalone"
-	etagereID := findEtagereByTitle(s.storage, libID, etagereTitle)
-	if etagereID == "" {
-		et, err := s.storage.CreateEtagere(libID, etagereTitle, "miroir-sync")
-		if err != nil {
-			log.Printf("[Semeur] échec création étagère: %v", err)
-			return
-		}
-		etagereID = et.ID
+	libID, etagereID, tasID := s.ensureMiroirTas()
+	if tasID == "" {
+		return 0, 0
 	}
-
-	tasID, err := s.storage.EnsureTas(libID, etagereID)
-	if err != nil {
-		log.Printf("[Semeur] échec du Tas: %v", err)
-		return
-	}
-
-	s.syncMiroirBlockInto(libID, etagereID, tasID, blockName, blockName+"-")
+	return s.syncMiroirBlockInto(libID, etagereID, tasID, blockName, blockName+"-")
 }
 
 // ── GET /api/miroir/config ──────────────────────────────────────────────────
