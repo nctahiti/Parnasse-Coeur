@@ -1352,6 +1352,16 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 			}
 			releveStr, _ := en.Metadata["miroir_releve"].(string)
 			releveTime, _ := time.Parse(time.RFC3339, releveStr)
+			// ⚓ L'ORIGINE GRAVÉE — posée à la PREMIÈRE rencontre, JAMAIS écrasée
+			// ensuite : une naissance n'a lieu qu'une fois. (Une note d'avant la règle,
+			// ou retrouvée par la position, la reçoit ici.)
+			if en.Metadata == nil {
+				en.Metadata = make(map[string]interface{})
+			}
+			origineNeuve := en.Metadata["miroir_origine"] == nil
+			if origineNeuve {
+				en.Metadata["miroir_origine"] = miroirOrigine(blockName, blocID, pageName, temoinStr)
+			}
 			if !temoinTime.IsZero() && temoinTime.After(releveTime) {
 				// La page a changé → mise à jour (contenu + témoin + PNG)
 				en.Content = text
@@ -1371,6 +1381,13 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 				}
 				updated++
 				log.Printf("[Semeur] %s: updated", title)
+			} else if origineNeuve {
+				// La page n'a pas bougé, mais l'acte de naissance manquait : le poser.
+				if serr := s.storage.SaveNote(libID, etagereID, blocID, *en); serr != nil {
+					log.Printf("[Semeur] échec gravure origine %q: %v", title, serr)
+				} else {
+					log.Printf("[Semeur] %s: origine gravée (tiroir %q, page %s)", title, blockName, pageName)
+				}
 			}
 			continue
 		}
@@ -1387,6 +1404,21 @@ func (s *Server) syncMiroirBlockInto(libID, etagereID, blocID, blockName, titleP
 		// échoue → le watcher recrée la note à chaque tick (cascade de doublons).
 		if werr := os.WriteFile(filepath.Join(pageDir, ".note_id"), []byte(note.ID), 0644); werr != nil {
 			log.Printf("[Semeur] échec gravage note_id %q: %v", title, werr)
+		}
+
+		// ⚓ L'ORIGINE GRAVÉE — l'acte de naissance de la maison : le tiroir d'où la
+		// page vient, le bloc où elle a été couchée, la page, le témoin. Posée à la
+		// naissance, elle ne bouge plus : c'est elle qui permet de retrouver le lieu
+		// d'origine d'une feuille volante longtemps après.
+		if note.Metadata == nil {
+			note.Metadata = make(map[string]interface{})
+		}
+		note.Metadata["miroir_releve"] = temoinStr
+		note.Metadata["miroir_origine"] = miroirOrigine(blockName, blocID, pageName, temoinStr)
+		if serr := s.storage.SaveNote(libID, etagereID, blocID, *note); serr != nil {
+			log.Printf("[Semeur] échec gravure origine %q: %v", title, serr)
+		} else {
+			log.Printf("[Semeur] %s: origine gravée (tiroir %q, page %s)", title, blockName, pageName)
 		}
 
 		// Notifier le Jardinier pour qu'il laboure cette note
@@ -1438,6 +1470,19 @@ func (s *Server) syncMiroirBlockTas(blockName string) (int, int) {
 		return 0, 0
 	}
 	return s.syncMiroirBlockInto(libID, etagereID, tasID, blockName, blockName+"-")
+}
+
+// miroirOrigine — L'ACTE DE NAISSANCE d'une maison : d'où la page vient (le
+// tiroir — le dossier de la boîte aux lettres), où elle a été couchée (le bloc
+// réel ou le Tas), quelle page, et son témoin (l'heure du save, la preuve).
+// Écrit une fois, à la naissance ; jamais réécrit ensuite.
+func miroirOrigine(tiroir, bloc, page, temoin string) map[string]interface{} {
+	return map[string]interface{}{
+		"tiroir": tiroir,
+		"bloc":   bloc,
+		"page":   page,
+		"temoin": temoin,
+	}
 }
 
 // ── GET /api/miroir/config ──────────────────────────────────────────────────
