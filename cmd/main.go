@@ -13,6 +13,7 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/nicol/parnasse-backend/internal/agent"
 	"github.com/nicol/parnasse-backend/internal/api"
+	"github.com/nicol/parnasse-backend/internal/correcteur"
 )
 
 // getMemMB retourne la mémoire allouée Go (Alloc) en Mo — rapide, non-bloquant.
@@ -86,6 +87,13 @@ func main() {
 
 	// Créer le serveur API principal
 	server := api.NewServerWithRAGBuffer(dataPath, ollamaURL, ollamaModel, tagBufferSize)
+
+	// Le PONT DU CORRECTEUR — la voix du corrigé (contrat : POST /api/correcteur/proposer).
+	// Le coffre (le Lexique) et sa langue (ses notes) se chargent en goroutine ;
+	// tant qu'ils ne portent pas, la voix se tait — c'est le contrat, pas une panne.
+	pont := correcteur.New(server.MotsDuParnasse, correcteur.CheminCoffre(dataPath))
+	api.SetProposeur(pont)
+	go pont.Charger()
 
 	// Démarrer le scanner API (port 9999) en parallèle
 	// Le Jardinier externe enrichit chaque fichier indexé

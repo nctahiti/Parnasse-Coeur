@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/nicol/parnasse-backend/internal/correcteur"
 	"github.com/nicol/parnasse-backend/internal/models"
 )
 
@@ -41,6 +42,8 @@ const maxGroupesParPage = 500
 type Proposeur interface {
 	// Nom — pour le bloc `moteur` (ex. « pont v2 · lexique383 »).
 	Nom() string
+	// SeuilDe — le seuil de confiance en vigueur (une seule source : la voix).
+	SeuilDe() float64
 	// Proposer — les propositions, dans l'ordre des groupes reçus.
 	Proposer(req *models.ProposerRequest, contexte string) []models.Proposition
 }
@@ -122,9 +125,9 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 		Propositions: props,
 		Moteur: models.MoteurEtat{
 			Mode:     "pont",
-			Corpus:   "serre (dérivé)",
+			Corpus:   "sa langue (dérivée du registre)",
 			Contexte: len(contexte),
-			Seuil:    seuilConfiance,
+			Seuil:    leProposeur.SeuilDe(),
 			Cle:      leProposeur.Nom(),
 		},
 	})
@@ -148,4 +151,42 @@ func (s *Server) contexteDeLaNote(blockID, noteID string) string {
 		}
 	}
 	return ""
+}
+
+// MotsDuParnasse — les mots de ses notes, dans l'ordre, note par note (une
+// chaîne vide sépare deux notes : les bigrammes ne franchissent pas une page).
+//
+// C'est la LANGUE DU CAPITAINE, dérivée du registre : le pont la reçoit, il ne
+// la possède pas. Rien n'est figé — le jour où ses notes changent, sa langue
+// change (le pont, lui, la relira au prochain boot).
+func (s *Server) MotsDuParnasse() []string {
+	libs, err := s.storage.ListLibraries()
+	if err != nil {
+		log.Printf("[Correcteur] langue : bibliothèques illisibles (%v)", err)
+		return nil
+	}
+	var mots []string
+	for _, l := range libs {
+		ets, err := s.storage.ListEtageres(l.ID)
+		if err != nil {
+			continue
+		}
+		for _, e := range ets {
+			blocs, err := s.storage.ListBlocs(l.ID, e.ID)
+			if err != nil {
+				continue
+			}
+			for _, b := range blocs {
+				notes, err := s.storage.ListNotes(l.ID, e.ID, b.ID)
+				if err != nil {
+					continue
+				}
+				for _, n := range notes {
+					mots = append(mots, correcteur.Mots(n.Content)...)
+					mots = append(mots, "") // frontière de page
+				}
+			}
+		}
+	}
+	return mots
 }
