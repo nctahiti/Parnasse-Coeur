@@ -634,6 +634,7 @@ func (s *Server) registerRoutes() {
 	// Miroir â€" pipeline ink (Le Miroir APK â†' Le CÅ"ur)
 	s.registerTrainingRoutes()
 	s.registerMiroirRoutes()
+	s.registerCorrecteurRoutes()
 	s.registerSettingsRoutes()
 	s.registerSecretsRoutes()
 	s.registerPromptRoutes()

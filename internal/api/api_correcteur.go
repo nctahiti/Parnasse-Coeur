@@ -1,0 +1,151 @@
+package api
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/nicol/parnasse-backend/internal/models"
+)
+
+// ============================================================================
+// api_correcteur.go — LA VOIX DU CORRIGÉ (le contrat, la route)
+//
+// POST /api/correcteur/proposer
+//
+//	→ { note_id, page_n, propositions: [ { groupe, label, corrige, confiance,
+//	       provenance, candidats[], silence, raison } ], moteur { … } }
+//
+// Le contrat est posé dans models/correcteur.go (les formes ET les invariants :
+// lecture seule · aucune invention · le nominal reste gravé · le silence est
+// réponse · hors ligne). Ici, il n'y a QUE la route et le branchement :
+//   • le MIROIR demande (les labels d'une page + leur contexte) ;
+//   • le CŒUR propose — et tant que le pont n'est pas monté, il se TAIT
+//     (mode « silence »), en le disant. Une voix qui n'a rien à dire doit
+//     pouvoir le dire sans mentir.
+//
+// Le pont (clé phonétique + coffre Lexique + le re-rank) viendra se brancher
+// par SetProposeur : ni la route ni la forme ne bougeront.
+// ============================================================================
+
+// seuilConfiance — en dessous, la voix se tait. Valeur provisoire : elle sera
+// MESURÉE au banc (les pages du Capitaine), jamais choisie à l'aveugle.
+const seuilConfiance = 0.60
+
+// maxGroupesParPage — garde-fou de la route (une page n'a pas 5000 mots).
+const maxGroupesParPage = 500
+
+// Proposeur — la voix. Une implémentation lit les groupes et le contexte,
+// et rend des propositions. Elle ne touche RIEN (invariant n°1).
+type Proposeur interface {
+	// Nom — pour le bloc `moteur` (ex. « pont v2 · lexique383 »).
+	Nom() string
+	// Proposer — les propositions, dans l'ordre des groupes reçus.
+	Proposer(req *models.ProposerRequest, contexte string) []models.Proposition
+}
+
+// leProposeur — la voix branchée sur la route. Nulle = le pont n'est pas monté
+// (le silence, honnêtement nommé).
+var leProposeur Proposeur
+
+// SetProposeur — branche la voix. Appelé par le montage du pont (cmd/main.go),
+// jamais par la route : la route ne se connaît pas d'implémentation.
+func SetProposeur(p Proposeur) { leProposeur = p }
+
+// registerCorrecteurRoutes enregistre la route. Appelé depuis server.go.
+func (s *Server) registerCorrecteurRoutes() {
+	s.router.POST("/api/correcteur/proposer", s.correcteurProposer)
+}
+
+// ── POST /api/correcteur/proposer ───────────────────────────────────────────
+
+func (s *Server) correcteurProposer(c *gin.Context) {
+	var req models.ProposerRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "requête invalide : " + err.Error()})
+		return
+	}
+	if len(req.Groupes) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "groupes requis — il n'y a rien à proposer"})
+		return
+	}
+	if len(req.Groupes) > maxGroupesParPage {
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("trop de groupes (%d > %d)", len(req.Groupes), maxGroupesParPage)})
+		return
+	}
+
+	// Le contexte : celui qu'on donne, sinon celui de la note (le Cœur est la
+	// source du texte ; le Miroir reste la source de l'encre).
+	contexte := req.Contexte
+	if contexte == "" && req.BlockID != "" && req.NoteID != "" {
+		contexte = s.contexteDeLaNote(req.BlockID, req.NoteID)
+	}
+
+	// Sans voix branchée : le silence — mais un silence qui dit ce qu'il est.
+	if leProposeur == nil {
+		props := make([]models.Proposition, 0, len(req.Groupes))
+		for _, g := range req.Groupes {
+			raison := "le pont n'est pas monté"
+			if g.Label == "" {
+				raison = "label vide"
+			}
+			props = append(props, models.Proposition{
+				Groupe:  g.ID,
+				Label:   g.Label,
+				Silence: true,
+				Raison:  raison,
+			})
+		}
+		log.Printf("[Correcteur] proposer : %d groupes, silence (pont non monté), contexte %d car., page %s",
+			len(req.Groupes), len(contexte), req.NoteID[:min(8, len(req.NoteID))])
+		c.JSON(http.StatusOK, models.ProposerResponse{
+			NoteID:       req.NoteID,
+			PageN:        req.PageN,
+			Propositions: props,
+			Moteur: models.MoteurEtat{
+				Mode:     "silence",
+				Contexte: len(contexte),
+				Seuil:    seuilConfiance,
+			},
+		})
+		return
+	}
+
+	props := leProposeur.Proposer(&req, contexte)
+	log.Printf("[Correcteur] proposer : %d groupes, %d propositions, contexte %d car., voix=%s",
+		len(req.Groupes), len(props), len(contexte), leProposeur.Nom())
+
+	c.JSON(http.StatusOK, models.ProposerResponse{
+		NoteID:       req.NoteID,
+		PageN:        req.PageN,
+		Propositions: props,
+		Moteur: models.MoteurEtat{
+			Mode:     "pont",
+			Corpus:   "serre (dérivé)",
+			Contexte: len(contexte),
+			Seuil:    seuilConfiance,
+			Cle:      leProposeur.Nom(),
+		},
+	})
+}
+
+// contexteDeLaNote — le texte de la page, lu par l'identité (jamais par la
+// position). Rend "" si la maison ou la note est inconnue — le pont saura
+// proposer sans contexte plutôt que d'inventer.
+func (s *Server) contexteDeLaNote(blockID, noteID string) string {
+	libID, etagereID, ok := s.findBlocLocation(blockID)
+	if !ok {
+		return ""
+	}
+	notes, err := s.storage.ListNotes(libID, etagereID, blockID)
+	if err != nil {
+		return ""
+	}
+	for _, n := range notes {
+		if n.ID == noteID {
+			return n.Content
+		}
+	}
+	return ""
+}
