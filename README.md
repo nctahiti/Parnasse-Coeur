@@ -203,6 +203,26 @@ DELETE /api/libraries/:lib_id/etageres/:etagere_id/blocs/:bloc_id/notes/:note_id
 > `miroirSync()` compare avec `note.metadata["miroir_releve"]` → upsert si la page a changé, skip sinon.  
 > Pattern réutilisable documenté dans `miroir-fusion/docs/temoin-boite-aux-lettres.md`.
 
+### Correcteur — le pont (la voix du corrigé)
+
+Le Miroir **demande** (les labels d'une page + leur contexte), le Cœur **propose** une **liste fermée**
+de candidats classés, le Miroir **sanctionne** (le geste), la ratification **remonte** (la table des
+couples de lettres). Le pont ne touche jamais la page : **il propose, il n'écrit pas**.
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/correcteur/proposer` | Propositions pour les mots d'une page — `{block_id?, note_id?, page_n?, contexte?, groupes:[{id,label,courant?}]}` → `{propositions:[{groupe,label,corrige?,confiance,provenance?,candidats:[…],silence,raison?}],moteur:{mode,cle,corpus,seuil,contexte_car}}` |
+
+> **La voix** : `internal/correcteur` — `cle.go` (la clé de sons, portée ligne à ligne du banc),
+> `coffre.go` (le Lexique 3.83 indexé au boot + SA langue **dérivée du registre**), `tri.go` (les deux
+> générateurs : la clé, les voisins d'écriture), `pont.go` (l'assemblage). Tant que le coffre ne porte
+> pas, la voix se **tait** (`mode: "silence"`).  
+> **L'oracle** reste le banc Python (`_scripts/cle_phonetique.py`, `tri_correcteur.py`) :
+> `COFFRE=<Lexique383.zip> CORPUS=<corpus_serre_brut.txt> go test ./internal/correcteur -run Epreuve -v`
+> doit rendre la même clé et le même top4 — toute divergence est un **défaut de portage**.  
+> ⚠️ La confiance **n'est pas un juge** : mesurée sur les pages du Capitaine, la marge n'est pas
+> ordonnée avec la vérité. La voix montre la liste et le lieu du doute ; c'est le geste qui tranche.
+
 ### Résumés & Inspection
 
 | Endpoint | Description |

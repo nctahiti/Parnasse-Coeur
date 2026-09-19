@@ -17,7 +17,6 @@ import (
 	"sort"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -112,7 +111,7 @@ func (p *Pont) classer(mot, avant, apres string, n int) []candidat {
 	for i := range cands {
 		c := &cands[i]
 		cc := SansAccents(c.mot)
-		s := 0.3*math.Log1p(c.freq)
+		s := 0.3 * math.Log1p(c.freq)
 		s += 1.5 * math.Log1p(float64(uni[cc]))
 		if avant != "" {
 			s += 3.0 * math.Log1p(float64(bi[paire{saAv, cc}]))
@@ -161,9 +160,9 @@ func (p *Pont) candidatsDuMot(morceaux []string) []candidat {
 		eli = append(eli, variantesElision(v)...)
 	}
 	etages := []struct {
-		prov  string
-		mots  []string
-		dist  int
+		prov string
+		mots []string
+		dist int
 	}{
 		{"élision", eli, 0},
 		{"d1", morceaux, 1},
@@ -219,6 +218,3 @@ func (p *Pont) langue() (map[string]int, map[paire]int) {
 
 // paire — un bigramme.
 type paire struct{ a, b string }
-
-// longueurEnRunes — utilitaire partagé.
-func longueurEnRunes(s string) int { return utf8.RuneCountInString(s) }

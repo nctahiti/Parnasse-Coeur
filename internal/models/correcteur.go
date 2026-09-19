@@ -59,10 +59,10 @@ type Candidat struct {
 
 // Proposition — la réponse pour UN groupe.
 type Proposition struct {
-	Groupe     string     `json:"groupe"`             // l'identité du groupe (le Miroir le retrouve ainsi)
-	Label      string     `json:"label"`              // ce qu'on a lu (le nominal, recopié tel quel)
-	Corrige    string     `json:"corrige,omitempty"`  // ce qu'on propose — VIDE = silence
-	Confiance  float64    `json:"confiance"`          // 0..1 — c'est elle qui décide de parler
+	Groupe     string     `json:"groupe"`            // l'identité du groupe (le Miroir le retrouve ainsi)
+	Label      string     `json:"label"`             // ce qu'on a lu (le nominal, recopié tel quel)
+	Corrige    string     `json:"corrige,omitempty"` // ce qu'on propose — VIDE = silence
+	Confiance  float64    `json:"confiance"`         // 0..1 — c'est elle qui décide de parler
 	Provenance string     `json:"provenance,omitempty"`
 	Candidats  []Candidat `json:"candidats,omitempty"` // la liste FERMÉE — le juge n'arbitre que là
 	Silence    bool       `json:"silence"`             // vrai = la voix se tait
@@ -71,13 +71,13 @@ type Proposition struct {
 
 // MoteurEtat — d'où vient la voix (la traçabilité de l'étage).
 type MoteurEtat struct {
-	Mode     string  `json:"mode"`                  // silence | pont
-	Cle      string  `json:"cle,omitempty"`         // la version de la clé phonétique (v2…)
-	Coffre   string  `json:"coffre,omitempty"`      // le lexique (lexique383…)
-	Corpus   string  `json:"corpus,omitempty"`      // sa langue — DÉRIVÉE du registre, jamais un extrait figé
-	Arbitre  string  `json:"arbitre,omitempty"`     // le profil du registre qui arbitre (vide = muet)
+	Mode     string  `json:"mode"`                   // silence | pont
+	Cle      string  `json:"cle,omitempty"`          // la version de la clé phonétique (v2…)
+	Coffre   string  `json:"coffre,omitempty"`       // le lexique (lexique383…)
+	Corpus   string  `json:"corpus,omitempty"`       // sa langue — DÉRIVÉE du registre, jamais un extrait figé
+	Arbitre  string  `json:"arbitre,omitempty"`      // le profil du registre qui arbitre (vide = muet)
 	Contexte int     `json:"contexte_car,omitempty"` // les caractères de contexte réellement lus
-	Seuil    float64 `json:"seuil"`                 // le seuil de confiance en vigueur
+	Seuil    float64 `json:"seuil"`                  // le seuil de confiance en vigueur
 }
 
 // ProposerResponse — ce que le Cœur rend.

@@ -116,8 +116,14 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 	}
 
 	props := leProposeur.Proposer(&req, contexte)
-	log.Printf("[Correcteur] proposer : %d groupes, %d propositions, contexte %d car., voix=%s",
-		len(req.Groupes), len(props), len(contexte), leProposeur.Nom())
+	parlantes := 0
+	for _, p := range props {
+		if !p.Silence {
+			parlantes++
+		}
+	}
+	log.Printf("[Correcteur] proposer : %d groupes, %d propositions sur %d entrées (les silences ne sont pas des avaries), contexte %d car., voix=%s",
+		len(req.Groupes), parlantes, len(props), len(contexte), leProposeur.Nom())
 
 	c.JSON(http.StatusOK, models.ProposerResponse{
 		NoteID:       req.NoteID,
