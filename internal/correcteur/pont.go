@@ -171,13 +171,55 @@ func (p *Pont) proposerUn(i int, groupes []models.GroupePropose, g models.Groupe
 		return prop
 	}
 
-	prop.Corrige = prefixe + sommet.mot
+	// L'ÉLISION SOUDÉE : quand la proposition sort de la variante DÉLIÉE (« mest » →
+	// le candidat « est »), c'est que sa main a soudé la consonne élidée — la
+	// proposition doit la RENDRE (« m’est », « c’est », « s’égare », « qu’il »).
+	// C'est la provenance qui le dit : là se SITUE le doute.
+	corrige := prefixe + sommet.mot
+	if sommet.provenance == "élision" || sommet.provenance == "d1élision" {
+		if ap := prefixeElision(base, sommet.mot); ap != "" {
+			corrige = ap + sommet.mot
+		}
+	}
+
+	prop.Corrige = corrige
 	prop.Provenance = sommet.provenance
 	prop.Confiance = confiance(cands)
 	if prop.Confiance < Seuil {
 		prop.Raison = "marge faible — à ratifier d'un œil"
 	}
 	return prop
+}
+
+// prefixeElision — la consonne que sa main a soudée, rendue avec son apostrophe.
+// On ne la DEVINE pas : on la vérifie sur la clé du candidat — la variante déliée
+// du label doit donner exactement la clé du mot proposé.
+//
+//	« mest »   → déliée « est »  → clé « est »  = clé(est)   → m’
+//	« cest »   → déliée « est »  → clé « est »  = clé(est)   → c’
+//	« segard » → déliée « egard »→ clé « egar » = clé(égare) → s’
+//	« quil »   → déliée « il »   (le « qu »)                 → qu’
+//
+// Si aucune ne vérifie (l'élision à distance 1), on rend la première lettre quand
+// elle est une consonne d'élision plausible — la provenance « d1élision » porte
+// alors le doute, et c'est au Capitaine de trancher.
+func prefixeElision(base, candidat string) string {
+	r := []rune(base)
+	c := cle(candidat)
+	if len(r) >= 4 && strings.IndexByte(elisions, byte(r[0])) >= 0 && strings.IndexRune(voyelles, r[1]) >= 0 {
+		if cle(string(r[1:])) == c {
+			return string(r[0]) + "\u2019"
+		}
+	}
+	if len(r) >= 5 && r[0] == 'q' && r[1] == 'u' && strings.IndexRune(voyelles, r[2]) >= 0 {
+		if cle(string(r[2:])) == c {
+			return "qu\u2019"
+		}
+	}
+	if len(r) >= 2 && strings.IndexByte(elisions, byte(r[0])) >= 0 {
+		return string(r[0]) + "\u2019"
+	}
+	return ""
 }
 
 // decouperPrefixe — sépare le préfixe d'élision (l', n', c', d', qu'…) de la
