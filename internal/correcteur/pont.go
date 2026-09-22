@@ -115,8 +115,19 @@ func (p *Pont) Proposer(req *models.ProposerRequest, contexte string) []models.P
 	return out
 }
 
-func (p *Pont) proposerUn(i int, groupes []models.GroupePropose, g models.GroupePropose) models.Proposition {
-	prop := models.Proposition{Groupe: g.ID, Label: g.Label}
+func (p *Pont) proposerUn(i int, groupes []models.GroupePropose, g models.GroupePropose) (prop models.Proposition) {
+	prop = models.Proposition{Groupe: g.ID, Label: g.Label}
+
+	avant, apres := "", ""
+	if i > 0 {
+		avant = groupes[i-1].Label
+	}
+	if i+1 < len(groupes) {
+		apres = groupes[i+1].Label
+	}
+	// ⛪ MARÉE 20/09 — le sématogramme du pont : UNE ligne par mot, pour lire le
+	// ranking sur la note affichée (label · clé · sommet · corrigé · confiance · raison).
+	defer p.tracer(g.Label, avant, apres, &prop)
 
 	if strings.TrimSpace(g.Label) == "" {
 		prop.Silence = true
@@ -127,14 +138,6 @@ func (p *Pont) proposerUn(i int, groupes []models.GroupePropose, g models.Groupe
 		prop.Silence = true
 		prop.Raison = "le coffre n'est pas encore chargé"
 		return prop
-	}
-
-	avant, apres := "", ""
-	if i > 0 {
-		avant = groupes[i-1].Label
-	}
-	if i+1 < len(groupes) {
-		apres = groupes[i+1].Label
 	}
 
 	cands := p.classer(g.Label, avant, apres, 5)
@@ -189,6 +192,22 @@ func (p *Pont) proposerUn(i int, groupes []models.GroupePropose, g models.Groupe
 		prop.Raison = "marge faible — à ratifier d'un œil"
 	}
 	return prop
+}
+
+// tracer — le sématogramme du pont : UNE ligne par mot, pour lire le ranking sur
+// la note affichée. La clé phonétique, le sommet et son score, la décision.
+func (p *Pont) tracer(label, avant, apres string, prop *models.Proposition) {
+	if prop.Silence {
+		log.Printf("[Sema] %-20s | SILENCE | %s", label, prop.Raison)
+		return
+	}
+	if len(prop.Candidats) == 0 {
+		log.Printf("[Sema] %-20s | PROPOSE « %s » (conf=%.2f) | sans candidat | %s", label, prop.Corrige, prop.Confiance, prop.Raison)
+		return
+	}
+	c := prop.Candidats[0]
+	log.Printf("[Sema] %-20s [%s|%s] | clé=%s | sommet=%-16s (%.2f) | → « %s » | conf=%.2f | %s",
+		label, avant, apres, Cle(label), c.Mot, c.Score, prop.Corrige, prop.Confiance, prop.Raison)
 }
 
 // prefixeElision — la consonne que sa main a soudée, rendue avec son apostrophe.
