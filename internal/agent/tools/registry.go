@@ -290,6 +290,12 @@ func AllTools() []Tool {
 			Description: "Lire un chunk specifique d'une note via l'index RAG.",
 			ArgsSchema:  "\u2605 note_id=\"uuid\" \u2605 chunk_index=\"int\" \u25CB context=\"int\"",
 		},
+		{
+			Name:        "read_note_range",
+			Family:      "read",
+			Description: "Lire N notes consecutives par leur index (0-based). Retourne le titre, l'ID et le contenu complet de chaque note. Utilise start=0 count=5 pour les 5 premieres, puis start=5 count=5 pour les 5 suivantes.",
+			ArgsSchema:  "\u2605 library_id=\"uuid\" \u2605 etagere_id=\"uuid\" \u2605 bloc_id=\"uuid\" \u25CB start=\"nombre\" \u25CB count=\"nombre\"",
+		},
 
 		// Write
 		{
@@ -336,6 +342,32 @@ func AllTools() []Tool {
 			Family:      "write",
 			Description: "Enrichir une note avec des tags semantiques",
 			ArgsSchema:  "\u2605 note_id=\"uuid\" \u2605 tags=\"liste, de, tags\"",
+		},
+		// Boussole
+		{
+			Name:        "bookmark",
+			Family:      "write",
+			Description: "Enregistrer un repere nomme (bookmark) pour naviguer l'Etabli. Le modele peut ensuite utiliser bloc_ref ou etagere_ref pour referencer ce repere sans connaitre son UUID.",
+			ArgsSchema:  "? nom=\"string\" ? etagere=\"string\" ? bloc=\"string\" ? etagere_id=\"uuid\" ? bloc_id=\"uuid\" ? description=\"string\"",
+		},
+		{
+			Name:        "list_bookmarks",
+			Family:      "read",
+			Description: "Lister tous les reperes enregistres (bookmarks) avec leurs noms, emplacements et descriptions.",
+			ArgsSchema:  "",
+		},
+		{
+			Name:        "drop_bookmark",
+			Family:      "write",
+			Description: "Supprimer un repere nomme de la boussole.",
+			ArgsSchema:  "? nom=\"string\"",
+		},
+		// Skills
+		{
+			Name:        "charger_skill",
+			Family:      "read",
+			Description: "Charger un skill depuis l'etagere outils de l'Etabli de Geppetto : une note [SKILL] structuree en reperes, procedures et conseils pour accomplir une tache complexe. Geppetto peut ainsi apprendre des competences sans modification du code.",
+			ArgsSchema:  "\u2605 nom=\"string\"",
 		},
 	}
 }
