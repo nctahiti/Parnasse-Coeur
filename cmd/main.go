@@ -14,6 +14,7 @@ import (
 	"github.com/nicol/parnasse-backend/internal/agent"
 	"github.com/nicol/parnasse-backend/internal/api"
 	"github.com/nicol/parnasse-backend/internal/correcteur"
+	"github.com/nicol/parnasse-backend/internal/models"
 )
 
 // getMemMB retourne la mémoire allouée Go (Alloc) en Mo — rapide, non-bloquant.
@@ -94,6 +95,28 @@ func main() {
 	// une réponse, le cloud ne voit que la page soumise. La route lit la
 	// demande, jamais un état global.
 	settings := server.AgentSettings()
+	// LE REGISTRE EST LA SOURCE DU CORRECTEUR — le fichier local des modèles :
+	// le profil « correcteur » choisit la voix (flash en courant, pro en
+	// arbitre des cas durs). La recette de l'oracle (T=0 dite, pas de budget,
+	// pensée coupée) n'appartient pas au profil : c'est le métier de la coche,
+	// mesuré au banc. Sans profil, repli honnête sur les settings du chat.
+	if reg, err := models.LoadModelsRegistry(dataPath); err == nil {
+		if prof, perr := reg.GetDefaultProfile("correcteur"); perr == nil && prof.Enabled {
+			if prof.Model != "" {
+				settings.Model = prof.Model
+			}
+			if prof.Provider != "" {
+				settings.Provider = models.AgentProvider(prof.Provider)
+			}
+			if prof.CloudBackend != "" {
+				settings.CloudBackend = models.CloudBackend(prof.CloudBackend)
+			}
+			if prof.EndpointURL != "" {
+				settings.EndpointURL = prof.EndpointURL
+			}
+			log.Printf("[Correcteur] la voix de la coche vient du registre : %s (%s)", prof.Model, prof.Provider)
+		}
+	}
 	oracle := correcteur.NewProposeurGeppetto(
 		correcteur.CheminSkill(dataPath),
 		func(prompt string) (string, error) {

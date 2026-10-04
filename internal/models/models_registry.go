@@ -62,6 +62,7 @@ type ModelsRegistry struct {
 		ChatLLM    string `json:"chat_llm"`    // profile name pour Geppetto
 		Summarizer string `json:"summarizer"`  // profile name pour le Jardinier
 		Embedder   string `json:"embedder"`    // profile name pour l'indexeur NOMIC
+		Correcteur string `json:"correcteur"`  // profile name pour le Proposeur-Geppetto (la coche)
 		Vision     string `json:"vision"`      // profile name pour l'OCR/vision (futur)
 	} `json:"defaults"`
 }
@@ -135,9 +136,25 @@ func DefaultModelsRegistry() ModelsRegistry {
 		Streaming:     false,
 		CreatedAt:     time.Now().Format(time.RFC3339),
 	}
+	// Le correcteur — la coche : un exercice FERMÉ. Le profil ne choisit que
+	// le modèle (flash en courant, pro en arbitre des cas durs) ; la recette
+	// du banc (T=0, pas de budget, pensée coupée) est le métier de l'oracle.
+	r.Profiles["correcteur"] = ModelProfile{
+		Name:        "correcteur",
+		Role:        "correcteur",
+		Label:       "Le correcteur (la coche)",
+		Enabled:     true,
+		Provider:    "cloud",
+		Model:       "deepseek-v4-flash",
+		Temperature: 0,
+		MaxTokens:   0,
+		Streaming:   false,
+		CreatedAt:   time.Now().Format(time.RFC3339),
+	}
 	r.Defaults.ChatLLM = "geppetto"
 	r.Defaults.Summarizer = "jardinier"
 	r.Defaults.Embedder = "indexer"
+	r.Defaults.Correcteur = "correcteur"
 	return r
 }
 
@@ -202,6 +219,8 @@ func (r *ModelsRegistry) GetDefaultProfile(role string) (ModelProfile, error) {
 		name = r.Defaults.Summarizer
 	case "embedder":
 		name = r.Defaults.Embedder
+	case "correcteur":
+		name = r.Defaults.Correcteur
 	case "vision":
 		name = r.Defaults.Vision
 	default:
