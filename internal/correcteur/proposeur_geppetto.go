@@ -61,7 +61,18 @@ func NewProposeurGeppetto(cheminSkill string, generer func(string) (string, erro
 		seuil:   Seuil,
 	}
 	if b, err := os.ReadFile(cheminSkill); err == nil {
-		g.skill = string(b)
+		// UNE SEULE SOURCE, DEUX VUES : le même fichier sert la boucle de
+		// Geppetto (le skill complet) et l'oracle (la section compacte entre
+		// les marques COCHE). L'oracle n'injecte QUE la partie compacte :
+		// un exercice fermé n'a pas besoin du formulaire entier.
+		complet := string(b)
+		const debut, fin = "<!-- COCHE:DÉBUT -->", "<!-- COCHE:FIN -->"
+		i, j := strings.Index(complet, debut), strings.Index(complet, fin)
+		if i >= 0 && j > i {
+			g.skill = strings.TrimSpace(complet[i+len(debut) : j])
+		} else {
+			g.skill = complet // repli honnête : sans marques, le skill entier
+		}
 		lignes := strings.Count(strings.TrimRight(g.skill, "\n"), "\n") + 1
 		log.Printf("[Correcteur] le jeu d'instruction est chargé (%d car., %d lignes) : %s",
 			len(g.skill), lignes, cheminSkill)
