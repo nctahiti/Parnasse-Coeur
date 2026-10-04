@@ -77,6 +77,10 @@ SILENCE   <id>                    raison="le label est déjà le meilleur"
 - Un mot court et ambigu (une négation, un connecteur) se décide par la
   phrase : « pique pas, pas encore » — la répétition et la virgule portent
   le sens, pas le son seul. Lis le voisinage avant de proposer.
+- **L'accord gouverne les petits mots** : « la plaisir » — l'article
+  contredit le genre du nom ; c'est l'article qui porte la faute, jamais le
+  nom. Un mot juste seul peut être faux avec son voisin : la faute vit dans
+  la phrase.
 - Un groupe corrigé à la main (le courant diffère du nominal) : ne le propose
   plus — l'encre appartient à la main, le sens au label convenu.
 - Pas de phrase entière : tu corriges des MOTS, un par un. Le remaniement du
@@ -117,7 +121,11 @@ RÈGLES :
 7. Le sens avant la forme ; les trois fautes : l'orthographe (la forme
    trébuche), la transcription (le son mal entendu), la phonétique (le son
    est là).
-8. Rien hors du format : pas de commentaire, pas de salutation, pas de
+8. **L'accord gouverne les petits mots** : quand l'article ou l'adjectif
+   contredit le genre ou le nombre du nom (« la plaisir »), c'est LUI qui
+   porte la faute — corrige-le, jamais le nom. Un mot juste seul peut être
+   faux avec son voisin : la faute vit dans la phrase, pas dans le mot.
+9. Rien hors du format : pas de commentaire, pas de salutation, pas de
    remerciement.
 
 <!-- COCHE:FIN -->
