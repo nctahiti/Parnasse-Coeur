@@ -281,6 +281,21 @@ func (g *ProposeurGeppetto) recolter(reponse string, groupes []models.GroupeProp
 			if corrige == "" {
 				continue
 			}
+			// LA FUSION N'EST PAS LE MÉTIER DE LA COCHE : une proposition qui
+			// contient une espace est un mot devenu deux — elle bave sur le
+			// voisin. Le retrait/ajout appartient au second champ (la boucle).
+			if strings.Contains(corrige, " ") {
+				out[i].Silence = true
+				out[i].Raison = "la fusion appartient à l'autre champ"
+				continue
+			}
+			// LE SEUIL APPLIQUÉ : la voix ne chuchote pas — sous le seuil,
+			// le silence (la promesse de l'instruction, tenue par le code).
+			if extraireConfiance(reste) < g.seuil {
+				out[i].Silence = true
+				out[i].Raison = "sous le seuil"
+				continue
+			}
 			if !g.differents(groupes[i].Label, corrige) {
 				out[i].Silence = true
 				out[i].Raison = "le label est déjà le meilleur"
