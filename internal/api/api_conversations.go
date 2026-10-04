@@ -71,6 +71,10 @@ func (s *Server) postConversation(c *gin.Context) {
 		return
 	}
 
+	// ⛪ La conversation s'écrit d'un seul geste — le chat et la coche
+	// peuvent coucher en même temps, la serrure les accorde.
+	s.convMu.Lock()
+	defer s.convMu.Unlock()
 	if err := s.storage.SaveConversation(libraryID, contextKey, body.Messages); err != nil {
 		log.Printf("[Conv] save error key=%s: %v", contextKey, err)
 		c.JSON(500, gin.H{"error": err.Error()})

@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nicol/parnasse-backend/internal/correcteur"
 	"github.com/nicol/parnasse-backend/internal/models"
+	"github.com/nicol/parnasse-backend/internal/storage"
 )
 
 // ============================================================================
@@ -149,6 +152,12 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 		len(req.Groupes), parlantes, len(props), len(contexte), voix.Nom())
 	correcteur.TracerEtage(voix.Nom(), voix.SeuilDe(), arbitreDe(voix), parlantes, len(req.Groupes), len(contexte))
 
+	// ⛪ LE FIL DE DISCUSSION — la note est une conversation entre la plume et
+	// le modèle : quand la voix PARLE, l'échange rejoint le chat de la note
+	// (l'organe existe déjà — la conversation Geppetto, clé lib+note). Le
+	// silence ne s'écrit pas, ici comme dans la réponse.
+	s.consignerEchange(&req, voix.Nom(), props, contexte)
+
 	c.JSON(http.StatusOK, models.ProposerResponse{
 		NoteID:       req.NoteID,
 		PageN:        req.PageN,
@@ -172,6 +181,59 @@ func arbitreDe(p Proposeur) string {
 		return v.Arbitre()
 	}
 	return ""
+}
+
+// consignerEchange — ⛪ LE FIL DE DISCUSSION (04/10) : chaque note est une
+// conversation entre la plume et le modèle. Quand la voix PARLE, l'échange
+// rejoint le chat de la note — la conversation Geppetto existante
+// (context_key = lib+note). Le silence ne s'écrit pas, ici comme dans la
+// réponse. Le clic long, lui, distillera les paires ratifiées.
+func (s *Server) consignerEchange(req *models.ProposerRequest, nomVoix string, props []models.Proposition, contexte string) {
+	if req.BlockID == "" || req.NoteID == "" {
+		return
+	}
+	libID, _, ok := s.findBlocLocation(req.BlockID)
+	if !ok {
+		return // la note est sans maison — le fil ne se couche pas
+	}
+	var sb strings.Builder
+	parlantes := 0
+	for _, p := range props {
+		if p.Silence {
+			continue
+		}
+		parlantes++
+		fmt.Fprintf(&sb, "CORRIGER [%s] → %q confiance=%.2f", p.Groupe, p.Corrige, p.Confiance)
+		if p.Raison != "" {
+			fmt.Fprintf(&sb, " — %s", p.Raison)
+		}
+		sb.WriteString("\n")
+	}
+	if parlantes == 0 {
+		return
+	}
+	demande := strings.TrimSpace(contexte)
+	key := fmt.Sprintf("lib_%s_note_%s", libID, req.NoteID)
+	now := time.Now()
+
+	// Le chat Flutter et la coche peuvent coucher en même temps : la
+	// conversation s'écrit d'un seul geste (lecture + ajout + coucher).
+	s.convMu.Lock()
+	defer s.convMu.Unlock()
+	msgs, err := s.storage.LoadConversation(libID, key)
+	if err != nil {
+		log.Printf("[Correcteur] fil : lecture impossible (%v)", err)
+		return
+	}
+	msgs = append(msgs,
+		storage.ConversationMessage{Role: "user", Content: "🖋️ la plume (la coche, voix " + nomVoix + ") — la page : " + demande, Timestamp: now},
+		storage.ConversationMessage{Role: "assistant", Content: "🧭 le correcteur :\n" + sb.String(), Timestamp: now},
+	)
+	if err := s.storage.SaveConversation(libID, key, msgs); err != nil {
+		log.Printf("[Correcteur] fil : écriture impossible (%v)", err)
+		return
+	}
+	log.Printf("[Correcteur] fil : %d paroles couchées dans la conversation de la note %.8s", parlantes, req.NoteID)
 }
 
 // contexteDeLaNote — le texte de la page, lu par l'identité (jamais par la

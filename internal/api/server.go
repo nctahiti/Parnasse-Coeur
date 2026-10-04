@@ -51,6 +51,10 @@ type Server struct {
 
 	// ModelsRegistry — registre central des profils de modèles
 	modelsRegistry    models.ModelsRegistry
+
+	// ⛪ LE FIL DE DISCUSSION — la conversation d'une note s'écrit d'un seul
+	// geste (le chat Flutter et la coche peuvent coucher en même temps).
+	convMu            sync.Mutex
 }
 
 func NewServer(dataPath, ollamaURL, ollamaModel string) *Server {
