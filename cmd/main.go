@@ -88,34 +88,40 @@ func main() {
 	// Créer le serveur API principal
 	server := api.NewServerWithRAGBuffer(dataPath, ollamaURL, ollamaModel, tagBufferSize)
 
-	// LE PONT DU CORRECTEUR — la voix du corrigé (contrat : POST /api/correcteur/proposer).
-	// Deux voix, un contrat — la route ne sait pas laquelle est branchée :
-	//   • « pont » (défaut) : la clé phonétique + le coffre, la voix HORS LIGNE ;
-	//   • « geppetto » (CORRECTEUR_VOIX=geppetto) : l'ORACLE — le jeu
-	//     d'instruction + le modèle cloud, un appel, une réponse. Le cloud ne
-	//     voit que la page soumise, jamais le registre.
+	// LE PONT DU CORRECTEUR — les voix du corrigé (contrat : POST /api/correcteur/proposer).
+	// Le pont phonétique est la voix MONTÉE (les puces, hors ligne) ; l'oracle
+	// est l'ARBITRE (la coche le nomme : « voix » : « arbitre ») — un appel,
+	// une réponse, le cloud ne voit que la page soumise. La route lit la
+	// demande, jamais un état global.
+	settings := server.AgentSettings()
+	oracle := correcteur.NewProposeurGeppetto(
+		correcteur.CheminSkill(dataPath),
+		func(prompt string) (string, error) {
+			// La forme libre du banc (mesurée le 03/10) :
+			//   • un SEUL message (le prompt entier, pas de coupe system/user) ;
+			//   • T=0 dite explicitement — le correcteur ne crée pas ;
+			//   • MaxTokens=0 — pas de budget : le champ est omis, le service décide ;
+			//   • ThinkingDisabled — la coche est un exercice FERMÉ : la
+			//     pensée ne fait que brûler le budget de sortie (80 s de
+			//     raisonnement → « réponse vide ») sans rien ajouter au format.
+			s := settings
+			s.Temperature = 0
+			s.MaxTokens = 0
+			s.ThinkingDisabled = true
+			return agent.NewCloudProvider().GenerateMessages(
+				[]agent.ChatMessage{{Role: "user", Content: prompt}}, s)
+		},
+		settings.Model,
+	)
+	if oracle.Charge() {
+		api.SetProposeurArbitre(oracle)
+	}
+
+	// La voix montée : le pont (défaut) — ou l'oracle, pour les essais au banc.
 	if os.Getenv("CORRECTEUR_VOIX") == "geppetto" {
-		settings := server.AgentSettings()
-		oracle := correcteur.NewProposeurGeppetto(
-			correcteur.CheminSkill(dataPath),
-			func(prompt string) (string, error) {
-				// La forme libre du banc (mesurée le 03/10) :
-				//   • un SEUL message (le prompt entier, pas de coupe system/user) ;
-				//   • T=0 dite explicitement — le correcteur ne crée pas ;
-				//   • MaxTokens=0 — pas de budget : le champ est omis, le service décide ;
-				//   • ThinkingDisabled — la coche est un exercice FERMÉ : la
-				//     pensée ne fait que brûler le budget de sortie (80 s de
-				//     raisonnement → « réponse vide ») sans rien ajouter au format.
-				s := settings
-				s.Temperature = 0
-				s.MaxTokens = 0
-				s.ThinkingDisabled = true
-				return agent.NewCloudProvider().GenerateMessages(
-					[]agent.ChatMessage{{Role: "user", Content: prompt}}, s)
-			},
-			settings.Model,
-		)
-		api.SetProposeur(oracle)
+		if oracle.Charge() {
+			api.SetProposeur(oracle)
+		}
 	} else {
 		// Le coffre (le Lexique) et sa langue (ses notes) se chargent en
 		// goroutine ; tant qu'ils ne portent pas, la voix se tait — c'est le

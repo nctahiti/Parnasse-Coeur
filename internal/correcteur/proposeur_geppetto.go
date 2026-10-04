@@ -84,6 +84,10 @@ func (g *ProposeurGeppetto) Arbitre() string { return g.nom }
 // SeuilDe — le seuil en vigueur (une seule source : la voix).
 func (g *ProposeurGeppetto) SeuilDe() float64 { return g.seuil }
 
+// Charge — le jeu d'instruction porte-t-il ? Sans lui, l'oracle ne monte pas
+// (une voix sans instruction serait un bruit).
+func (g *ProposeurGeppetto) Charge() bool { return g.skill != "" && g.generer != nil }
+
 // Proposer — l'appel : un prompt, une réponse, des propositions.
 // L'appel est BORNÉ (une coche ne pend pas) : au-delà, le silence, en le disant.
 func (g *ProposeurGeppetto) Proposer(req *models.ProposerRequest, contexte string) []models.Proposition {

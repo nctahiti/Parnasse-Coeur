@@ -55,9 +55,17 @@ type Proposeur interface {
 // (le silence, honnêtement nommé).
 var leProposeur Proposeur
 
+// leProposeurArbitre — l'étage au-dessus, facultatif : l'oracle (la voie LLM).
+// La demande le nomme (« voix » : « arbitre ») ; sinon la voix montée répond.
+var leProposeurArbitre Proposeur
+
 // SetProposeur — branche la voix. Appelé par le montage du pont (cmd/main.go),
 // jamais par la route : la route ne se connaît pas d'implémentation.
 func SetProposeur(p Proposeur) { leProposeur = p }
+
+// SetProposeurArbitre — branche l'étage au-dessus (l'oracle), sans défaire la
+// voix montée : les puces gardent le pont, la coche appelle l'arbitre.
+func SetProposeurArbitre(p Proposeur) { leProposeurArbitre = p }
 
 // registerCorrecteurRoutes enregistre la route. Appelé depuis server.go.
 func (s *Server) registerCorrecteurRoutes() {
@@ -92,8 +100,15 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 	// pas les comptes) : les groupes dans l'ordre de la page.
 	correcteur.TracerDemande(&req)
 
+	// La voix : celle que la demande nomme (l'arbitre — l'oracle), sinon la
+	// voix montée (le pont). La route lit la demande, jamais un état global.
+	voix := leProposeur
+	if req.Voix == "arbitre" && leProposeurArbitre != nil {
+		voix = leProposeurArbitre
+	}
+
 	// Sans voix branchée : le silence — mais un silence qui dit ce qu'il est.
-	if leProposeur == nil {
+	if voix == nil {
 		props := make([]models.Proposition, 0, len(req.Groupes))
 		for _, g := range req.Groupes {
 			raison := "le pont n'est pas monté"
@@ -123,7 +138,7 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 		return
 	}
 
-	props := leProposeur.Proposer(&req, contexte)
+	props := voix.Proposer(&req, contexte)
 	parlantes := 0
 	for _, p := range props {
 		if !p.Silence {
@@ -131,20 +146,20 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 		}
 	}
 	log.Printf("[Correcteur] proposer : %d groupes, %d propositions sur %d entrées (les silences ne sont pas des avaries), contexte %d car., voix=%s",
-		len(req.Groupes), parlantes, len(props), len(contexte), leProposeur.Nom())
-	correcteur.TracerEtage(leProposeur.Nom(), leProposeur.SeuilDe(), arbitreDe(leProposeur), parlantes, len(req.Groupes), len(contexte))
+		len(req.Groupes), parlantes, len(props), len(contexte), voix.Nom())
+	correcteur.TracerEtage(voix.Nom(), voix.SeuilDe(), arbitreDe(voix), parlantes, len(req.Groupes), len(contexte))
 
 	c.JSON(http.StatusOK, models.ProposerResponse{
 		NoteID:       req.NoteID,
 		PageN:        req.PageN,
 		Propositions: props,
 		Moteur: models.MoteurEtat{
-			Mode:     leProposeur.Mode(),
+			Mode:     voix.Mode(),
 			Corpus:   "sa langue (dérivée du registre)",
 			Contexte: len(contexte),
-			Seuil:    leProposeur.SeuilDe(),
-			Cle:      leProposeur.Nom(),
-			Arbitre:  arbitreDe(leProposeur),
+			Seuil:    voix.SeuilDe(),
+			Cle:      voix.Nom(),
+			Arbitre:  arbitreDe(voix),
 		},
 	})
 }

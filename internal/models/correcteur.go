@@ -43,6 +43,7 @@ type ProposerRequest struct {
 	BlockID  string          `json:"block_id,omitempty"` // la maison (facultatif)
 	NoteID   string          `json:"note_id,omitempty"`  // le CAP — l'identité de la page
 	PageN    int             `json:"page_n,omitempty"`   // la position (informative)
+	Voix     string          `json:"voix,omitempty"`     // « arbitre » = l'étage au-dessus (l'oracle) ; vide = la voix montée
 	Contexte string          `json:"contexte,omitempty"` // le texte de la page ; vide → le Cœur lit la note
 	Groupes  []GroupePropose `json:"groupes"`            // les mots à examiner, dans l'ordre de la page
 }
