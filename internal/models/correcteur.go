@@ -36,6 +36,7 @@ type GroupePropose struct {
 	Courant string `json:"courant,omitempty"` // le label courant s'il a déjà été corrigé
 	Ancre   string `json:"ancre,omitempty"`   // réservé — l'ancre du groupe (ignorée par le pont)
 	Rang    int    `json:"rang,omitempty"`    // sa place dans la page (informative, jamais une clé)
+	Ligne   int    `json:"ligne,omitempty"`   // son interligne (0 = la première ; -1/absent = inconnu)
 }
 
 // ProposerRequest — ce que le Miroir demande.

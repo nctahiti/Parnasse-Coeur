@@ -26,6 +26,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -184,16 +185,35 @@ func (g *ProposeurGeppetto) construirePrompt(req *models.ProposerRequest, contex
 	}
 	b.WriteString("**QUESTION:**\n\n")
 	fmt.Fprintf(&b, "PAGE: note=%s page=%d\n", note, req.PageN)
-	b.WriteString("GROUPES (dans l'ordre de la page — les positions ne bougent jamais ;\n" +
-		"l'identité entre crochets est CELLE DE LA PAGE : cite-la telle quelle,\n" +
-		"jamais une position recomptée) :\n")
-	for _, gr := range req.Groupes {
+	// LA PAGE TELLE QU'ELLE EST : les groupes triés par position (le rang),
+	// groupés par interligne (la ligne) — le modèle lit la phrase de chaque
+	// ligne, jamais une carte à reconstruire.
+	b.WriteString("GROUPES (une ligne par interligne — l'ordre de la page est l'ordre des\n" +
+		"lignes ; l'identité entre crochets est CELLE DE LA PAGE : cite-la telle\n" +
+		"quelle, jamais une position recomptée) :\n")
+	tri := make([]models.GroupePropose, len(req.Groupes))
+	copy(tri, req.Groupes)
+	sort.SliceStable(tri, func(a, b int) bool { return tri[a].Rang < tri[b].Rang })
+	ligneOuverte := -2
+	for _, gr := range tri {
+		if gr.Ligne != ligneOuverte {
+			ligneOuverte = gr.Ligne
+			if gr.Ligne >= 0 {
+				fmt.Fprintf(&b, "  L%d :", gr.Ligne+1)
+			} else {
+				b.WriteString("  (sans ligne) :")
+			}
+		}
 		courant := ""
 		if gr.Courant != "" && gr.Courant != gr.Label {
-			courant = fmt.Sprintf(" (courant=%q — déjà corrigé à la main, ne le propose plus)", gr.Courant)
+			courant = fmt.Sprintf("(courant=%q — déjà corrigé à la main, ne le propose plus)", gr.Courant)
 		}
-		fmt.Fprintf(&b, "  [%s] label=%q%s\n", gr.ID, gr.Label, courant)
+		fmt.Fprintf(&b, " [%s] label=%q", gr.ID, gr.Label)
+		if courant != "" {
+			b.WriteString(" " + courant)
+		}
 	}
+	b.WriteString("\n")
 	if strings.TrimSpace(contexte) != "" {
 		b.WriteString("\nCONTEXTE DE LA PAGE (le texte transmuté, pour le sens) :\n")
 		b.WriteString(contexte)
