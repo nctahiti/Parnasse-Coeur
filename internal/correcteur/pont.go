@@ -58,6 +58,9 @@ func New(motsFn func() []string, cheminCoffre string) *Pont {
 // Nom — pour le bloc `moteur` de la réponse.
 func (p *Pont) Nom() string { return "pont v2 · lexique383" }
 
+// Mode — l'étage : « pont » (la voix hors ligne).
+func (p *Pont) Mode() string { return "pont" }
+
 // SeuilDe — le seuil en vigueur (une seule source : la voix elle-même).
 func (p *Pont) SeuilDe() float64 { return Seuil }
 

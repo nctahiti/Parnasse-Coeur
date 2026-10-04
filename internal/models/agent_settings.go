@@ -112,6 +112,13 @@ type AgentSettings struct {
 	// AgentWritable : oui
 	MaxTokens int `json:"max_tokens"`
 
+	// ThinkingDisabled — coupe la pensée du modèle (DeepSeek V4 : thinking
+	// mode par défaut, effort high). Pour les tâches fermées (le correcteur,
+	// une opération par ligne), la pensée ne fait que brûler le budget de
+	// sortie sans rien ajouter au format. Le banc a mesuré la recette.
+	// AgentWritable : oui
+	ThinkingDisabled bool `json:"thinking_disabled,omitempty"`
+
 	// Taille de contexte LLM en tokens [512 – 131072]
 	// Dépend du modèle — dépasser la limite = crash ou troncature silencieuse
 	// AgentWritable : non (infrastructure)

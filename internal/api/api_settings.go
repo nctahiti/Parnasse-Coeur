@@ -37,6 +37,17 @@ func (s *Server) getSettings(c *gin.Context) {
 	c.JSON(http.StatusOK, settings)
 }
 
+// AgentSettings — les settings courants, lus du disque (la clé cloud incluse,
+// mergée depuis secrets.json). Pour le montage des voix qui en ont besoin
+// (le Proposeur-Geppetto) — la route, elle, ne s'en sert pas.
+func (s *Server) AgentSettings() models.AgentSettings {
+	settings, err := s.storage.LoadAgentSettings()
+	if err != nil {
+		return models.DefaultSettings()
+	}
+	return settings
+}
+
 // PUT /api/agent/settings — modification complète (utilisateur)
 func (s *Server) putSettings(c *gin.Context) {
 	// Charger les settings actuels — le PUT merge les champs non-vides

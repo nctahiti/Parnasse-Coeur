@@ -42,6 +42,9 @@ const maxGroupesParPage = 500
 type Proposeur interface {
 	// Nom — pour le bloc `moteur` (ex. « pont v2 · lexique383 »).
 	Nom() string
+	// Mode — l'étage : « pont » (hors ligne) ou « geppetto » (l'oracle).
+	// La route lit la voix, jamais un flag.
+	Mode() string
 	// SeuilDe — le seuil de confiance en vigueur (une seule source : la voix).
 	SeuilDe() float64
 	// Proposer — les propositions, dans l'ordre des groupes reçus.
@@ -85,6 +88,10 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 		contexte = s.contexteDeLaNote(req.BlockID, req.NoteID)
 	}
 
+	// ⛪ LA SENTINELLE DU NŒUD — la demande telle qu'elle arrive (la matière,
+	// pas les comptes) : les groupes dans l'ordre de la page.
+	correcteur.TracerDemande(&req)
+
 	// Sans voix branchée : le silence — mais un silence qui dit ce qu'il est.
 	if leProposeur == nil {
 		props := make([]models.Proposition, 0, len(req.Groupes))
@@ -102,6 +109,7 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 		}
 		log.Printf("[Correcteur] proposer : %d groupes, silence (pont non monté), contexte %d car., page %s",
 			len(req.Groupes), len(contexte), req.NoteID[:min(8, len(req.NoteID))])
+		correcteur.TracerEtage("", seuilConfiance, "", 0, len(req.Groupes), len(contexte))
 		c.JSON(http.StatusOK, models.ProposerResponse{
 			NoteID:       req.NoteID,
 			PageN:        req.PageN,
@@ -124,19 +132,31 @@ func (s *Server) correcteurProposer(c *gin.Context) {
 	}
 	log.Printf("[Correcteur] proposer : %d groupes, %d propositions sur %d entrées (les silences ne sont pas des avaries), contexte %d car., voix=%s",
 		len(req.Groupes), parlantes, len(props), len(contexte), leProposeur.Nom())
+	correcteur.TracerEtage(leProposeur.Nom(), leProposeur.SeuilDe(), arbitreDe(leProposeur), parlantes, len(req.Groupes), len(contexte))
 
 	c.JSON(http.StatusOK, models.ProposerResponse{
 		NoteID:       req.NoteID,
 		PageN:        req.PageN,
 		Propositions: props,
 		Moteur: models.MoteurEtat{
-			Mode:     "pont",
+			Mode:     leProposeur.Mode(),
 			Corpus:   "sa langue (dérivée du registre)",
 			Contexte: len(contexte),
 			Seuil:    leProposeur.SeuilDe(),
 			Cle:      leProposeur.Nom(),
+			Arbitre:  arbitreDe(leProposeur),
 		},
 	})
+}
+
+// arbitreDe — le profil qui arbitre, si la voix en porte un (le pont n'en a
+// pas : muet). L'assertion optionnelle ne connaît pas l'implémentation —
+// seulement la forme.
+func arbitreDe(p Proposeur) string {
+	if v, ok := p.(interface{ Arbitre() string }); ok {
+		return v.Arbitre()
+	}
+	return ""
 }
 
 // contexteDeLaNote — le texte de la page, lu par l'identité (jamais par la

@@ -232,9 +232,17 @@ type openAIChatReq struct {
 	Messages    []openAIMessage `json:"messages"`
 	Temperature float32         `json:"temperature"`
 	TopP        *float32        `json:"top_p,omitempty"`
-	MaxTokens   int             `json:"max_tokens"`
+	MaxTokens   int             `json:"max_tokens,omitempty"`
 	Stream      bool            `json:"stream"`
 	Tools       []openAITool    `json:"tools,omitempty"`
+	Thinking    *openAIThinking `json:"thinking,omitempty"`
+}
+
+// openAIThinking — le mode pensée du modèle (DeepSeek V4). « disabled » =
+// la réponse arrive sans raisonnement (la tâche fermée) ; « enabled » =
+// le raisonnement précède la réponse (la tâche ouverte).
+type openAIThinking struct {
+	Type string `json:"type"`
 }
 
 // ── OpenAI-compatible — tool calling (function calling) ─────────────────────
@@ -558,12 +566,25 @@ func (p *CloudProvider) generateOpenAI(baseURL string, defaultModel string, mess
 	}
 
 	maxTokens := s.MaxTokens
-	if maxTokens < 256 { maxTokens = 4096 }
+	// MaxTokens = 0 exprime « laisse le modèle respirer » : le champ est omis,
+	// le budget revient au service (la recette du banc — un raisonneur doit
+	// pouvoir finir sa pensée ET répondre). Les petites valeurs non nulles
+	// restent protégées du silence par le plancher.
+	if maxTokens > 0 && maxTokens < 256 {
+		maxTokens = 4096
+	}
 
 	req := openAIChatReq{
 		Model: model, Messages: oaiMsgs, MaxTokens: maxTokens, Stream: false,
 	}
-	if s.Temperature > 0 { req.Temperature = float32(s.Temperature) }
+	// La température est TOUJOURS dite, même T=0 : le silence créatif est une
+	// expression, pas une absence (le banc l'a mesuré — 0 est la recette).
+	req.Temperature = float32(s.Temperature)
+	// La pensée peut être coupée (ThinkingDisabled) : les tâches fermées
+	// répondent sans raisonnement — la pensée ne brûle plus le budget.
+	if s.ThinkingDisabled {
+		req.Thinking = &openAIThinking{Type: "disabled"}
+	}
 
 	body, _ := json.Marshal(req)
 	startTime := time.Now()
