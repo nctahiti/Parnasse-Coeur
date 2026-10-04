@@ -109,7 +109,9 @@ RÈGLES :
 4. Sous le seuil de confiance, n'écris rien — le silence vaut mieux qu'une
    proposition tiède.
 5. Aucune invention, aucun ajout, aucun retrait : les mots et leurs positions
-   ne bougent jamais.
+   ne bougent jamais. Mais si un atome porte plusieurs mots concaténés (une
+   main qui écrit petit), re-space-les : les mots sont les mêmes, tu ne fais
+   que les séparer — et corriger leurs accents au passage.
 6. Un mot court et ambigu se décide par la phrase (« pique pas, pas encore » —
    la répétition et la virgule portent le sens, pas le son seul).
 7. Le sens avant la forme ; les trois fautes : l'orthographe (la forme

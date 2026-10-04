@@ -281,13 +281,21 @@ func (g *ProposeurGeppetto) recolter(reponse string, groupes []models.GroupeProp
 			if corrige == "" {
 				continue
 			}
-			// LA FUSION N'EST PAS LE MÉTIER DE LA COCHE : une proposition qui
-			// contient une espace est un mot devenu deux — elle bave sur le
-			// voisin. Le retrait/ajout appartient au second champ (la boucle).
-			if strings.Contains(corrige, " ") {
-				out[i].Silence = true
-				out[i].Raison = "la fusion appartient à l'autre champ"
-				continue
+			// LA FUSION N'EST PAS LE MÉTIER DE LA COCHE — mais l'atome peut être
+			// RE-SPACÉ : quand une main écrit trop petit, le groupement concatène
+			// plusieurs mots en un atome, et le texte y est déjà, sans espaces.
+			// Quand l'espace est en jeu (d'un côté ou de l'autre), la substance
+			// doit être IDENTIQUE : les mêmes mots, dans le même ordre — seules
+			// les lettres (les accents) et la séparation peuvent changer. Un mot
+			// ajouté ou retiré, c'est la fusion — elle appartient au second champ.
+			if strings.Contains(corrige, " ") || strings.Contains(groupes[i].Label, " ") {
+				a := strings.ReplaceAll(SansAccents(groupes[i].Label), " ", "")
+				b := strings.ReplaceAll(SansAccents(corrige), " ", "")
+				if a != b {
+					out[i].Silence = true
+					out[i].Raison = "la fusion appartient à l'autre champ"
+					continue
+				}
 			}
 			// LE SEUIL APPLIQUÉ : la voix ne chuchote pas — sous le seuil,
 			// le silence (la promesse de l'instruction, tenue par le code).
