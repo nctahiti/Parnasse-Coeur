@@ -270,6 +270,13 @@ func (g *ProposeurGeppetto) recolter(reponse string, groupes []models.GroupeProp
 		}
 		switch op {
 		case "CORRIGER":
+			// La main a parlé : l'oracle se tait sur ce groupe. Le courant est
+			// l'ANCRE — les autres s'adaptent autour, lui ne bouge jamais.
+			if groupes[i].Courant != "" && groupes[i].Courant != groupes[i].Label {
+				out[i].Silence = true
+				out[i].Raison = "la main a parlé"
+				continue
+			}
 			corrige := premierEntreGuillemets(reste)
 			if corrige == "" {
 				continue

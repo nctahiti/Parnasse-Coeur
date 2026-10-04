@@ -137,6 +137,13 @@ func (p *Pont) proposerUn(i int, groupes []models.GroupePropose, g models.Groupe
 		prop.Raison = "label vide"
 		return prop
 	}
+	// La main a parlé : le pont se tait aussi. Le courant est l'ancre — les
+	// puces ne re-proposent jamais un mot que le Capitaine a déjà corrigé.
+	if g.Courant != "" && g.Courant != g.Label {
+		prop.Silence = true
+		prop.Raison = "la main a parlé"
+		return prop
+	}
 	if p.coffre == nil || !p.pret.Load() {
 		prop.Silence = true
 		prop.Raison = "le coffre n'est pas encore chargé"
