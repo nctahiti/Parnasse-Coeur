@@ -156,6 +156,14 @@ func (g *ProposeurGeppetto) Proposer(req *models.ProposerRequest, contexte strin
 	return out
 }
 
+// INTENTION (05/10/2026) — la moisson nourrit les DEUX organes : les fautes
+// déterministes (une seule combinaison possible, ex. oc→a, sc→x, ol→d)
+// restent au parseur logique local (instantané, sans appel) ; la liste
+// STATISTIQUE des ratifications (ML Kit → main) viendra se greffer ICI, dans
+// la demande, comme les yeux de l'oracle — il lira les confusions que cette
+// main corrige le plus souvent et lira le bruit avec plus de confiance.
+// Il peut y avoir des cas particuliers : l'oignon grandit couche par couche,
+// ne pas tout prévoir d'un coup.
 // construirePrompt — le jeu d'instruction (numéroté, ligne par ligne : la
 // sentinelle trace chaque ligne injectée) puis la demande (les groupes dans
 // l'ordre de la page + le contexte). Le séparateur **QUESTION:** donne au
