@@ -453,12 +453,21 @@ func (p *CloudProvider) AvailableFor(s models.AgentSettings) bool {
 	return true
 }
 
+// cloudKey — la clé du backend demandé : chaque voix a SON secret
+// (xAI ≠ DeepSeek), jamais croisés ni loggués.
+func cloudKey(s models.AgentSettings) string {
+	if s.CloudBackend == models.CloudXAI {
+		return s.CloudXAIKey
+	}
+	return s.CloudAPIKey
+}
+
 // Generate envoie un prompt monolithique en le découpant system/user.
 func (p *CloudProvider) Generate(prompt string, s models.AgentSettings) (string, error) {
 	if !s.CloudConsent {
 		return "", fmt.Errorf("le provider cloud requiert le consentement explicite de l'utilisateur")
 	}
-	if s.CloudAPIKey == "" {
+	if cloudKey(s) == "" {
 		return "", fmt.Errorf("clé API manquante")
 	}
 	system, user := splitPromptForChat(prompt)
@@ -469,20 +478,24 @@ func (p *CloudProvider) Generate(prompt string, s models.AgentSettings) (string,
 	return p.GenerateMessages(msgs, s)
 }
 
-// GenerateMessages dispatche vers les différents backends (DeepSeek, Claude, etc.).
+// GenerateMessages dispatche vers les différents backends (DeepSeek, xAI, etc.).
 func (p *CloudProvider) GenerateMessages(messages []ChatMessage, s models.AgentSettings) (string, error) {
 	if !s.CloudConsent { return "", fmt.Errorf("consentement cloud requis") }
-	if s.CloudAPIKey == "" { return "", fmt.Errorf("clé API manquante") }
+	if cloudKey(s) == "" { return "", fmt.Errorf("clé API manquante") }
 
 	switch s.CloudBackend {
 	case models.CloudClaude:
 		return p.generateAnthropic(messages, s)
 	case models.CloudOpenAI:
-		return p.generateOpenAI("https://api.openai.com", "gpt-4o", messages, s)
+		return p.generateOpenAI("https://api.openai.com", "gpt-4o", s.CloudAPIKey, messages, s)
 	case models.CloudMistral:
-		return p.generateOpenAI("https://api.mistral.ai", "mistral-large-latest", messages, s)
+		return p.generateOpenAI("https://api.mistral.ai", "mistral-large-latest", s.CloudAPIKey, messages, s)
 	case models.CloudDeepSeek:
-		return p.generateOpenAI("https://api.deepseek.com", "deepseek-chat", messages, s)
+		return p.generateOpenAI("https://api.deepseek.com", "deepseek-chat", s.CloudAPIKey, messages, s)
+	case models.CloudXAI:
+		// ⛪ xAI — la voix alternative du correcteur : grok sans raisonnement,
+		// la pensée née coupée (la recette du banc, sans réglage thinking).
+		return p.generateOpenAI("https://api.x.ai", "grok-4.20-0309-non-reasoning", s.CloudXAIKey, messages, s)
 	default:
 		return "", fmt.Errorf("backend cloud non supporté: %s", s.CloudBackend)
 	}
@@ -553,7 +566,7 @@ func (p *CloudProvider) generateAnthropic(messages []ChatMessage, s models.Agent
 
 // ── OpenAI / Mistral / DeepSeek (format chat completions compatible) ─────────
 
-func (p *CloudProvider) generateOpenAI(baseURL string, defaultModel string, messages []ChatMessage, s models.AgentSettings) (string, error) {
+func (p *CloudProvider) generateOpenAI(baseURL string, defaultModel string, apiKey string, messages []ChatMessage, s models.AgentSettings) (string, error) {
 	model := s.Model
 	if model == "" { model = defaultModel }
 
@@ -582,7 +595,9 @@ func (p *CloudProvider) generateOpenAI(baseURL string, defaultModel string, mess
 	req.Temperature = float32(s.Temperature)
 	// La pensée peut être coupée (ThinkingDisabled) : les tâches fermées
 	// répondent sans raisonnement — la pensée ne brûle plus le budget.
-	if s.ThinkingDisabled {
+	// ⛪ La coupure est la recette DEEPSEEK (il pense par défaut) ; les autres
+	// backends ne reçoivent pas le champ (xAI non-reasoning est né sans pensée).
+	if s.ThinkingDisabled && s.CloudBackend == models.CloudDeepSeek {
 		req.Thinking = &openAIThinking{Type: "disabled"}
 	}
 
@@ -597,7 +612,7 @@ func (p *CloudProvider) generateOpenAI(baseURL string, defaultModel string, mess
 		return "", fmt.Errorf("échec création requête: %w", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+s.CloudAPIKey)
+	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
 
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
@@ -662,7 +677,7 @@ func (p *CloudProvider) generateOpenAI(baseURL string, defaultModel string, mess
 // GenerateMessagesRaw envoie des messages structurés AVEC tools et retourne la réponse brute.
 func (p *CloudProvider) GenerateMessagesRaw(messages []ChatMessage, s models.AgentSettings, tools []openAITool) (*RawResponse, error) {
 	if !s.CloudConsent { return nil, fmt.Errorf("consentement cloud requis") }
-	if s.CloudAPIKey == "" { return nil, fmt.Errorf("clé API manquante") }
+	if cloudKey(s) == "" { return nil, fmt.Errorf("clé API manquante") }
 
 	var baseURL, defaultModel string
 	switch s.CloudBackend {
@@ -674,6 +689,8 @@ func (p *CloudProvider) GenerateMessagesRaw(messages []ChatMessage, s models.Age
 		baseURL = "https://api.mistral.ai"; defaultModel = "mistral-large-latest"
 	case models.CloudDeepSeek:
 		baseURL = "https://api.deepseek.com"; defaultModel = "deepseek-chat"
+	case models.CloudXAI:
+		baseURL = "https://api.x.ai"; defaultModel = "grok-4.20-0309-non-reasoning"
 	default:
 		return nil, fmt.Errorf("backend cloud non supporté: %s", s.CloudBackend)
 	}
@@ -707,7 +724,7 @@ func (p *CloudProvider) GenerateMessagesRaw(messages []ChatMessage, s models.Age
 		return nil, fmt.Errorf("échec création requête: %w", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+s.CloudAPIKey)
+	httpReq.Header.Set("Authorization", "Bearer "+cloudKey(s))
 
 	resp, err := p.client.Do(httpReq)
 	if err != nil {

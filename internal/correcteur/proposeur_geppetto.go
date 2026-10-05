@@ -253,6 +253,11 @@ func (g *ProposeurGeppetto) recolter(reponse string, groupes []models.GroupeProp
 		l := strings.TrimSpace(ligne)
 		l = strings.TrimPrefix(l, "- ")
 		l = strings.TrimPrefix(l, "* ")
+		// ⛪ grok habille ses opérations de gras Markdown (**CORRIGER …**) —
+		// l'habit n'est pas l'opération : on déshabille avant de lire.
+		// Inoffensif pour DeepSeek (il répond en lignes nues).
+		l = strings.TrimPrefix(l, "**")
+		l = strings.TrimSuffix(l, "**")
 		l = strings.TrimSpace(l)
 
 		op, reste, ok := decouperOp(l)

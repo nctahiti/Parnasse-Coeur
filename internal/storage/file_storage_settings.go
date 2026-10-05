@@ -45,6 +45,10 @@ func (fs *FileStorage) injectSecrets(s *models.AgentSettings) {
 	if key, ok := secrets["deepseek_api_key"]; ok && key != "" {
 		s.CloudAPIKey = key
 	}
+	// xAI — la voix alternative du correcteur (grok)
+	if key, ok := secrets["xai_api_key"]; ok && key != "" {
+		s.CloudXAIKey = key
+	}
 	// Extensible : ajouter d'autres mappings ici (ollama_token, etc.)
 }
 

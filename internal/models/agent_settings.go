@@ -18,6 +18,7 @@ const (
 	CloudOpenAI   CloudBackend = "openai"
 	CloudMistral  CloudBackend = "mistral"
 	CloudDeepSeek CloudBackend = "deepseek"
+	CloudXAI      CloudBackend = "xai"
 )
 
 // ContextDepth représente la profondeur de contexte Parnasse.
@@ -95,6 +96,10 @@ type AgentSettings struct {
 	// CloudAPIKey — clé API pour le backend cloud (Anthropic / OpenAI / Mistral)
 	// HumanOnly — jamais exposée dans les logs, jamais transmise à l'agent
 	CloudAPIKey string `json:"cloud_api_key,omitempty"`
+
+	// CloudXAIKey — la clé de la voix xAI (grok), backend « xai ».
+	// HumanOnly — même secret que la précédente, jamais logguée.
+	CloudXAIKey string `json:"cloud_xai_key,omitempty"`
 
 	// Top-p [0.0 – 1.0] — nucleus sampling
 	// AgentWritable : oui
