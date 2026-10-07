@@ -345,12 +345,16 @@ func (g *ProposeurGeppetto) recolter(reponse string, groupes []models.GroupeProp
 	log.Printf("[Sentinelle] récolte : %d paroles, %d silences sur %d groupes", parlees, len(out)-parlees, len(out))
 }
 
-// differents — le nominal et la proposition sont-ils différents (comparés
-// sans accents ni apostrophe, comme le pont) ? Égal = silence.
+// differents — la proposition change-t-elle VRAIMENT le label ? Égal
+// caractère par caractère, accents et apostrophes COMPRIS : remettre un
+// accent ou une apostrophe est le cœur du métier de la coche (la main écrit
+// sans eux, l'oracle les remet). La règle « sans accents » est celle du
+// PONT (tri.go — il compare des candidats) ; ici elle avalait les vraies
+// corrections (cetait→c'était, preferable→préférable) : « le label est déjà
+// le meilleur » tuait la correction d'accent. La garde de fusion, elle,
+// garde sa substance sans accents — son métier est la séparation, pas la forme.
 func (g *ProposeurGeppetto) differents(label, corrige string) bool {
-	a := strings.ReplaceAll(SansAccents(label), "'", "")
-	c := strings.ReplaceAll(SansAccents(corrige), "'", "")
-	return a != c
+	return label != corrige
 }
 
 // decouperOp — le code d'opération en tête de ligne, sinon rien.

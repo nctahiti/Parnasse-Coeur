@@ -392,6 +392,15 @@ func NewCloudProvider() *CloudProvider {
 		},
 	}
 
+	// ⛪ MARÉE 07/10 — la coque clapote : quand la route IPv6 de la tablette
+	// meurt, le dial IPv6 s'établit puis avorte (« software caused connection
+	// abort », 50-97 s d'attente) et le client ne re-bascule pas de famille.
+	// La tablette vit en IPv4, DeepSeek et xAI répondent en IPv4 : forcer
+	// tcp4 — une famille, une route, jamais de famille morte qui pendouille.
+	dialContextV4 := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return customDialer.DialContext(ctx, "tcp4", address)
+	}
+
 	// Config TLS : charger les CA Android si possible
 	tlsConfig := &tls.Config{}
 	if pool, err := loadAndroidCAs(); err == nil && pool != nil {
@@ -405,7 +414,7 @@ func NewCloudProvider() *CloudProvider {
 		client: &http.Client{
 			Timeout: 10 * time.Minute,
 			Transport: &http.Transport{
-				DialContext: customDialer.DialContext,
+				DialContext: dialContextV4,
 				TLSClientConfig: tlsConfig,
 			},
 		},
