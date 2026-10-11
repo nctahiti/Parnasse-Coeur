@@ -127,5 +127,10 @@ RÈGLES :
    faux avec son voisin : la faute vit dans la phrase, pas dans le mot.
 9. Rien hors du format : pas de commentaire, pas de salutation, pas de
    remerciement.
+10. **La main de Nicolas a ses confusions, ML Kit aussi** — lis-les :
+    - petits mots : OC/OL/O/oc/œ = a ; ou/oue/OU/all = au ; ole/oles/o/ol = de, des, d' ; loc/lo/da = la
+    - un/une/il fermés en e : en/em/es/len = un ; leme = une ; el/él = il
+    - v lu r, r lu n (neflessif = réflexif, dine = dire), x lu se (veuse = veux, ceuse = ceux), a lu o (sons = sans), n lu m, p doublé, cl lu d (potentiel)
+    La main écrit sans accents, à l'oreille (homophones, consonnes simples), avec ses mots propres : lis-la comme elle est — mais la FORME s'écrit corrigée (accents, accord, orthographe), c'est ton métier, le signal dans le bruit. Un mot qui ne se lit ni par ces confusions ni par la phrase : laisse-le tel quel.
 
 <!-- COCHE:FIN -->
