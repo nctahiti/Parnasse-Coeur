@@ -26,6 +26,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/nicol/parnasse-backend/internal/models"
+	"github.com/nicol/parnasse-backend/internal/rag"
 )
 
 // ── Les formes de la projection ────────────────────────────────────────────
@@ -169,11 +170,32 @@ func (s *Server) constellation(c *gin.Context) {
 
 	// ── Arêtes sens : les voisins par embedding (Pénélope) ──
 	if vec := s.indexer.Index().GetVector(noteID); vec != nil {
-		results := s.indexer.Index().Search(vec, topK+1, "", "")
+		results := s.indexer.Index().Search(vec, topK+2, "", "")
+		// Déduplication par note (une note longue = plusieurs chunks) : on
+		// garde le meilleur score de chaque foyer.
+		meilleur := map[string]rag.SearchResult{}
+		ordre := []string{}
 		for _, r := range results {
 			if r.NoteID == noteID {
 				continue
 			}
+			// ═══ LA GARDE DU FOYER (11/10/2026) ═══
+			// Les vecteurs du scanner de fichiers (SourcePath posé, maison de
+			// fichier) sont des résonances de recherche, pas des pages : un
+			// tap dessus ne doit jamais ouvrir un tiroir. L'orbite ne porte
+			// que les notes qui ont un foyer Parnasse.
+			if r.SourcePath != "" || r.LibraryID == "" || r.EtagereID == "" || r.BlocID == "" {
+				continue
+			}
+			if prev, ok := meilleur[r.NoteID]; !ok {
+				meilleur[r.NoteID] = r
+				ordre = append(ordre, r.NoteID)
+			} else if r.Score > prev.Score {
+				meilleur[r.NoteID] = r
+			}
+		}
+		for _, id := range ordre {
+			r := meilleur[id]
 			poids := math.Round(float64(r.Score)*100) / 100
 			if r.BlocID == blocID {
 				// Déjà un nœud local — l'arête suffit.
