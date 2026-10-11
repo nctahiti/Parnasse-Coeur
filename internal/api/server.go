@@ -657,6 +657,7 @@ func (s *Server) registerRoutes() {
 	s.registerRelationRoutes()
 	s.registerContextBuilderRoutes()
 	s.registerSerreRoutes()
+	s.registerConstellationRoutes()
 }
 
 func (s *Server) Start(port int) error {
