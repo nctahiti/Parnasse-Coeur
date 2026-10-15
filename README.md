@@ -32,6 +32,12 @@ internal/
 
 ---
 
+## 🕸️ La constellation et la garde du foyer (11/10/2026)
+
+- **La constellation** : `GET /api/constellation/:note_id` — la projection lisible d'une note : les nœuds du bloc (la berge), les voisins par embedding (avec leur maison), et trois familles d'arêtes typées à poids — **fil** (précédente/suivante, par identité, la mécanique du miroir/page), **temps** (la rafale Chronos ±10 min, la même seconde = poids 1.0), **sens** (ragSimilar). Note non indexée : la constellation du fil et du temps suffit, jamais d'erreur. Sans bloc_id : scan des maisons. Le registre de la cerise viendra s'y greffer comme famille — le contrat est typé dès la naissance.
+- **La garde du foyer** : l'orbite ne porte que les notes qui ont un foyer Parnasse. Les vecteurs du scanner de fichiers (SourcePath posé, maison de fichier) sont des résonances de recherche, pas des pages — un tap dessus ne doit jamais ouvrir un tiroir. Déduplication par note : une note longue = plusieurs chunks, on garde le meilleur score de chaque foyer.
+- **La coche** : la voix arbitre de la correction (oracle geppetto, thinking coupé, T=0, seuil 0.60 dur) — les paroles se couchent dans la conversation Geppetto de la note.
+
 ## 🚀 Démarrage rapide
 
 ```bash
