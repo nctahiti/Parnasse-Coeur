@@ -23,6 +23,7 @@ package correcteur
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -75,6 +76,46 @@ func ChargerGlossaire(chemin string) *Glossaire {
 	}
 	log.Printf("[Correcteur] glossaire chargé : %d couples de lettres, %d paires ratifiées", len(g.Couples), len(g.Paires))
 	return &g
+}
+
+// AjouterPaire — la ratification remonte : la paire entre dans la table,
+// jamais deux fois la même (comparaison sans accents, minuscules). La main
+// a parlé : sa paire est un fait, pas un candidat. Rend false si la paire
+// est vide, triviale (lu == ecrit), ou déjà couchée.
+func (g *Glossaire) AjouterPaire(p Paire) bool {
+	norm := SansAccents(strings.ToLower(strings.TrimSpace(p.Lu)))
+	ecrit := SansAccents(strings.ToLower(strings.TrimSpace(p.Ecrit)))
+	if norm == "" || ecrit == "" || norm == ecrit {
+		return false
+	}
+	for _, q := range g.Paires {
+		if SansAccents(strings.ToLower(q.Lu)) == norm && SansAccents(strings.ToLower(q.Ecrit)) == ecrit {
+			return false
+		}
+	}
+	if p.Famille == "" {
+		p.Famille = "label"
+	}
+	g.Paires = append(g.Paires, p)
+	return true
+}
+
+// SauverGlossaire — couche la table (tmp + rename : le fichier reste entier,
+// jamais à moitié écrit). Le Cœur garde la table en mémoire à jour ; le
+// fichier est la source pour le prochain boot.
+func SauverGlossaire(chemin string, g *Glossaire) error {
+	if g == nil {
+		return errors.New("glossaire nul")
+	}
+	b, err := json.MarshalIndent(g, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := chemin + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, chemin)
 }
 
 // EcritDe — le mot ratifié pour une forme lue (comparaison sans accents,

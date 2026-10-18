@@ -35,9 +35,13 @@ import (
 // monté (aucune paire : la famille se dit non branchée, sans mentir).
 var leGlossaire *correcteur.Glossaire
 
-// SetGlossaire — branche le glossaire. Appelé par le montage (cmd/main.go),
-// jamais par la route : la route ne se connaît pas de fichier.
-func SetGlossaire(g *correcteur.Glossaire) { leGlossaire = g }
+// SetGlossaire — branche le glossaire et sa maison (le fichier où la table
+// se couche). Appelé par le montage (cmd/main.go), jamais par les routes :
+// les routes ne se connaissent pas de fichier.
+func SetGlossaire(g *correcteur.Glossaire, chemin string) {
+	leGlossaire = g
+	leGlossaireChemin = chemin
+}
 
 const (
 	predictionTopKDefaut = 5

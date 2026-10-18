@@ -160,7 +160,7 @@ func main() {
 	// fichier absent n'est pas une panne : la table est vide, la famille
 	// se dit non branchée.
 	glossaire := correcteur.ChargerGlossaire(correcteur.CheminGlossaire(dataPath))
-	api.SetGlossaire(glossaire)
+	api.SetGlossaire(glossaire, correcteur.CheminGlossaire(dataPath))
 
 	// Démarrer le scanner API (port 9999) en parallèle
 	// Le Jardinier externe enrichit chaque fichier indexé

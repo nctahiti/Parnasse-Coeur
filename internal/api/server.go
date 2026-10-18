@@ -659,6 +659,7 @@ func (s *Server) registerRoutes() {
 	s.registerSerreRoutes()
 	s.registerConstellationRoutes()
 	s.registerPredictionRoutes()
+	s.registerGlossaireRoutes()
 }
 
 func (s *Server) Start(port int) error {
