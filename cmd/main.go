@@ -154,6 +154,14 @@ func main() {
 		go pont.Charger()
 	}
 
+	// LE GLOSSAIRE PERSONNEL — la table des paires ratifiées (la trace qui
+	// remonte). La graine de la prédiction (POST /api/prediction/proposer)
+	// la lit comme famille « glossaire » — les éléments déjà validés. Un
+	// fichier absent n'est pas une panne : la table est vide, la famille
+	// se dit non branchée.
+	glossaire := correcteur.ChargerGlossaire(correcteur.CheminGlossaire(dataPath))
+	api.SetGlossaire(glossaire)
+
 	// Démarrer le scanner API (port 9999) en parallèle
 	// Le Jardinier externe enrichit chaque fichier indexé
 	jardinier := server.Jardinier()
