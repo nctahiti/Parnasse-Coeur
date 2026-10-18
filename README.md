@@ -37,6 +37,7 @@ internal/
 - **La constellation** : `GET /api/constellation/:note_id` — la projection lisible d'une note : les nœuds du bloc (la berge), les voisins par embedding (avec leur maison), et trois familles d'arêtes typées à poids — **fil** (précédente/suivante, par identité, la mécanique du miroir/page), **temps** (la rafale Chronos ±10 min, la même seconde = poids 1.0), **sens** (ragSimilar). Note non indexée : la constellation du fil et du temps suffit, jamais d'erreur. Sans bloc_id : scan des maisons. Le registre de la cerise viendra s'y greffer comme famille — le contrat est typé dès la naissance.
 - **La garde du foyer** : l'orbite ne porte que les notes qui ont un foyer Parnasse. Les vecteurs du scanner de fichiers (SourcePath posé, maison de fichier) sont des résonances de recherche, pas des pages — un tap dessus ne doit jamais ouvrir un tiroir. Déduplication par note : une note longue = plusieurs chunks, on garde le meilleur score de chaque foyer.
 - **La coche** : la voix arbitre de la correction (oracle geppetto, thinking coupé, T=0, seuil 0.60 dur) — les paroles se couchent dans la conversation Geppetto de la note.
+- **La cerise et le glossaire (18/10/2026)** : la graine de la prédiction (`POST /api/prediction/proposer`) et la table des paires ratifiées (`data/coffres/glossaire-personnel.json`, nourrie au tenir par `POST /api/glossaire/ratifier`) — la boucle : la main tient, la paire se couche, le champ suivant se la voit proposer. Voir la section API.
 
 ## 🚀 Démarrage rapide
 
@@ -228,6 +229,24 @@ couples de lettres). Le pont ne touche jamais la page : **il propose, il n'écri
 > doit rendre la même clé et le même top4 — toute divergence est un **défaut de portage**.  
 > ⚠️ La confiance **n'est pas un juge** : mesurée sur les pages du Capitaine, la marge n'est pas
 > ordonnée avec la vérité. La voix montre la liste et le lieu du doute ; c'est le geste qui tranche.
+
+### La cerise (la prédiction) et le glossaire personnel (18/10/2026)
+
+La **prédiction** est la graine de la cerise : un contexte texte rend une **liste fermée** de candidats.
+Quatre familles sont **typées dès la naissance** — `glossaire` (les éléments déjà validés) · `rag` (les
+contenus similaires) · `fil` (la note précédente) · `capture` (la page en cours) ; seule `glossaire` est
+branchée, les autres se disent muettes sans mentir (`moteur.familles`). **Côté IME la source est le
+texte** : zéro phonétique, texte contre texte — le déchiffrage de l'encre reste le métier du Parnasse.
+
+Le **glossaire personnel** (`data/coffres/glossaire-personnel.json`) : la table des couples de lettres
+(le x dessiné « sc » collés, le r dessiné comme un n…) et des paires ratifiées `{lu, ecrit, famille,
+source}`. La main la nourrit **au tenir** ; la prédiction lit la paire **dès le geste suivant**.
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/prediction/proposer` | Candidats pour un contexte — `{block_id?, note_id?, contexte?, top_k?}` → `{candidats:[{texte,provenance,confiance,rang,source?,note?}],moteur:{familles,mode}}` |
+| `POST /api/glossaire/ratifier` | La ratification remonte — `{paires:[{lu,ecrit,famille?,source?,note?}]}` → `{ajoutees,total}` (jamais deux fois la même, écriture atomique) |
+| `GET /api/glossaire` | La table (couples + paires) pour la vigie |
 
 ### Résumés & Inspection
 
